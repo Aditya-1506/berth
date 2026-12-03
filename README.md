@@ -11,6 +11,7 @@ Berth is a design concept that reimagines how you'd pick a train, a coach and th
 - Pick berths seat-by-seat, with a seat-swap helper to keep groups together
 - Filters, 8-day date strip, boarding-point change, change-train finder
 - Concessions, meals, saved passengers, cancellation and refund estimates
+- Compare two trains side by side, Tatkal countdown with one-tap booking (simulated), multi-city trip plan with one timeline
 - Return-journey booking, simulated train tracker, illustrative waitlist odds chart
 - Day/night lighting, monsoon rain, Hindi language switch
 - Downloadable PNG ticket

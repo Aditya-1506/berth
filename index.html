@@ -167,6 +167,31 @@ fieldset.paym .chk{display:flex;gap:10px;align-items:center;font:500 15px var(--
 .routehelp .chip{margin:2px 0}
 .trip{border-top:1px solid var(--line);padding:10px 0;display:grid;gap:3px;font-size:14px}
 #trips-dlg h3{margin:12px 0 2px;font:600 15px var(--cond)}
+.pnr.wide{width:min(760px,94vw);max-height:88vh;overflow:auto}
+.cmp{width:100%;border-collapse:collapse;font-size:14px;margin-top:10px}
+.cmp th,.cmp td{text-align:left;vertical-align:top;padding:7px 8px;border-top:1px solid var(--line)}
+.cmp thead th{border-top:0;font:700 15px var(--sans);color:var(--paper)}
+.cmp tbody th{color:var(--mute);font-weight:600;width:24%}
+.cmp td.win{color:var(--signal)}
+.cmp td small{display:block;color:var(--mute);font-size:12.5px}
+.cmp .btn{min-height:38px;padding:6px 12px;font-size:14.5px}
+@media (max-width:600px){.cmp,.cmp thead,.cmp tbody{display:block}.cmp tr{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line)}.cmp th,.cmp td{border-top:0;overflow-wrap:anywhere}.cmp tbody th{grid-column:1/-1;width:auto;padding-bottom:0}.cmp thead th:first-child{display:none}.cmp tbody th:empty{display:none}}
+.cmpchk{display:inline-flex;gap:6px;align-items:center;font:600 13.5px var(--sans);color:var(--dim);cursor:pointer;margin:6px 14px 0 0}
+.cmpchk input{accent-color:var(--signal)}
+.cmp-tray{position:sticky;top:0;z-index:3;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:#12141c;border:1px solid var(--signal);border-radius:6px;padding:8px 12px;margin:10px 0;font-size:14px}
+.tqbar{position:fixed;z-index:30;top:66px;right:12px;width:min(360px,calc(100vw - 24px));background:#12141c;border:1px solid var(--signal);border-radius:6px;padding:10px 12px;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+.tqbar.min{width:auto;padding:6px 10px}.tqbar .pill{background:none;border:0;color:var(--paper);font:600 14px var(--sans);cursor:pointer;display:flex;gap:8px;align-items:center;padding:0;min-height:30px}.tqbar .pill b{color:var(--signal);font:700 17px var(--cond);font-variant-numeric:tabular-nums}
+.tqbar .tq-t{font:700 22px var(--cond);color:var(--signal);letter-spacing:.02em;font-variant-numeric:tabular-nums}
+.tqbar .dlg-acts{margin-top:6px}
+.tqbar .btn{min-height:36px;padding:6px 14px}
+.plan-tl{list-style:none;margin:12px 0 0;padding:0 0 0 18px;border-left:2px solid var(--line)}
+.plan-tl li{position:relative;padding:8px 0 12px 10px}
+.plan-tl li.leg::before{content:"";position:absolute;left:-26px;top:12px;width:12px;height:12px;border-radius:50%;background:var(--signal)}
+.plan-tl li.gap{color:var(--dim);font-size:13.5px;padding:2px 0 10px 10px}
+.plan-tl li.gap.bad{color:#ff8a7a}.plan-tl li.gap.tight{color:#ffc928}
+.plan-tl .lt{font:700 16px var(--sans);color:var(--paper)}
+.plan-sum{font-size:14.5px;color:var(--dim);margin-top:6px}
+.plan-sum b{color:var(--paper)}
 .dlg-acts{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:10px}
 .tk-list tr.can td{text-decoration:line-through;opacity:.55}
 .tk-ok[data-x]{background:#8a3b2a}
@@ -382,6 +407,7 @@ body.nogl .gl-only{display:none!important}
     <div class="label" id="pc-label">Passengers</div>
     <div class="pcount" role="group" aria-labelledby="pc-label"><button type="button" id="pc-minus" aria-label="One fewer passenger">−</button><b id="pc-n" aria-live="polite">1</b><button type="button" id="pc-plus" aria-label="One more passenger">+</button><span class="qnote" id="pc-max"></span></div>
     <button class="btn full" id="go-trains" type="button">Find trains</button>
+    <p style="margin-top:12px"><button class="linkish" type="button" id="plan-open">Multi-city trip plan</button> <span class="qnote" id="plan-hint"></span></p>
     <div class="notes">
       <div><h4>Every berth, described</h4><p>Side upper has the least headroom and the most privacy. You'll know before you pick it.</p></div>
       <div><h4>Waiting lists in plain numbers</h4><p>Not "GNWL 47/WL 23". How often that position actually travelled, over the last thirty departures.</p></div>
@@ -405,6 +431,7 @@ body.nogl .gl-only{display:none!important}
       <button class="chip sm" type="button" id="t-rain" aria-pressed="false" hidden>Monsoon rain</button>
     </div>
     <p class="small" id="t-count" aria-live="polite" style="margin-top:6px"></p>
+    <div class="cmp-tray" id="cmp-tray" hidden><span id="cmp-txt"></span><span class="dlg-acts" style="margin:0"><button class="btn" type="button" id="cmp-go">Compare</button><button class="linkish" type="button" id="cmp-clear">Clear</button></span></div>
     <div id="train-list"></div>
     <p class="small" id="trains-note"></p>
   </div>
@@ -466,6 +493,19 @@ body.nogl .gl-only{display:none!important}
 </section>
 </main>
 <div class="sr" id="say" role="status" aria-live="polite"></div>
+<div class="tqbar" id="tq-bar" role="region" aria-label="Tatkal plan" hidden></div>
+<dialog class="pnr wide" id="cmp-dlg" aria-labelledby="cmp-h">
+  <h2 id="cmp-h">Compare two trains</h2>
+  <div id="cmp-body"></div>
+  <p class="qnote">Timings and stops are the same data as the train list. Punctuality and pantry are estimates for this concept, not NTES or railway data; seat status is illustrative.</p>
+  <div class="dlg-acts"><button class="btn btn-q" type="button" id="cmp-close">Close</button></div>
+</dialog>
+<dialog class="pnr wide" id="plan-dlg" aria-labelledby="plan-h">
+  <h2 id="plan-h">Multi-city trip plan</h2>
+  <div id="plan-body"></div>
+  <p class="qnote">Kept only in this browser. Planning only: each leg is booked as its own ticket.</p>
+  <div class="dlg-acts"><button class="btn btn-q" type="button" id="plan-close">Close</button><button class="linkish" type="button" id="plan-clear">Clear the plan</button></div>
+</dialog>
 <dialog class="pnr" id="trips-dlg" aria-labelledby="trips-h">
   <h2 id="trips-h">My trips</h2>
   <div id="trips-list"></div>
@@ -505,7 +545,7 @@ body.nogl .gl-only{display:none!important}
 /* ================= data ================= */
 var ST=[["NDLS","New Delhi","नई दिल्ली",216],["DLI","Delhi Jn","दिल्ली जंक्शन",219],["NZM","Hazrat Nizamuddin","हज़रत निज़ामुद्दीन",214],["BSB","Varanasi Jn","वाराणसी जंक्शन",81,"","banaras benares kashi"],["CNB","Kanpur Central","कानपुर सेंट्रल",126],["LKO","Lucknow","लखनऊ",123],["PRYJ","Prayagraj Jn","प्रयागराज जंक्शन",98,"","allahabad ald"],["PNBE","Patna Jn","पटना जंक्शन",53],["HWH","Howrah Jn","हावड़ा",12,"হাওড়া"],["MMCT","Mumbai Central","मुंबई सेंट्रल",11],["CSMT","Mumbai CSMT","मुंबई सीएसएमटी",10,"छ. शिवाजी महाराज टर्मिनस","chhatrapati shivaji vt victoria"],["MAS","Chennai Central","चेन्नई सेंट्रल",9,"சென்னை சென்ட்ரல்","madras puratchi thalaivar mgr"],["SBC","KSR Bengaluru","केएसआर बेंगलुरु",906,"ಕೆಎಸ್ಆರ್ ಬೆಂಗಳೂರು","bangalore bengaluru majestic city krantivira sangolli rayanna"],["ADI","Ahmedabad Jn","अहमदाबाद जंक्शन",53],["JP","Jaipur","जयपुर",431],["AGC","Agra Cantt","आगरा कैंट",169],["BPL","Bhopal Jn","भोपाल जंक्शन",498],["NGP","Nagpur","नागपुर",310],["PUNE","Pune Jn","पुणे जंक्शन",555],["SC","Secunderabad Jn","सिकंदराबाद जंक्शन",536],["ASR","Amritsar Jn","अमृतसर जंक्शन",234],["JAT","Jammu Tawi","जम्मू तवी",332],["GHY","Guwahati","गुवाहाटी",54],["TVC","Thiruvananthapuram Central","तिरुवनंतपुरम सेंट्रल",4,"തിരുവനന്തപുരം സെൻട്രൽ","trivandrum tvm"],["ERS","Ernakulam Jn","एर्नाकुलम जंक्शन",4],["CLT","Kozhikode","कोझिकोड",4,"കോഴിക്കോട്","calicut kozhikkode"],["CBE","Coimbatore Jn","कोयंबटूर जंक्शन",411,"கோயம்புத்தூர் சந்திப்பு","kovai"],["BBS","Bhubaneswar","भुवनेश्वर",26],["RNC","Ranchi","राँची",629],["JU","Jodhpur Jn","जोधपुर जंक्शन",231],["UDZ","Udaipur City","उदयपुर सिटी",577],["DDN","Dehradun","देहरादून",640],["HW","Haridwar Jn","हरिद्वार जंक्शन",294],["GKP","Gorakhpur Jn","गोरखपुर जंक्शन",84],["MB","Moradabad","मुरादाबाद",198],["BE","Bareilly","बरेली",169],["JBP","Jabalpur","जबलपुर",412],["INDB","Indore Jn","इंदौर जंक्शन",553],["RJT","Rajkot Jn","राजकोट जंक्शन",134],["VSKP","Visakhapatnam","विशाखापत्तनम",6],["MYS","Mysuru Jn","मैसूरु जंक्शन",763]];
 function byCode(c){for(var i=0;i<ST.length;i++)if(ST[i][0]===c)return ST[i];return ST[0];}
-var S={sort:"dep",fAvail:false,fCls:"",board:null,quota:"GN",pax:null,n:1,picks:[],paxes:[],ins:true,up:true,from:"NDLS",to:"BSB",dayOffset:3,train:null,cls:null,coach:null,berth:null,level:"all",viewing:false,view:"cut"};
+var S={sort:"dep",fAvail:false,fCls:"",board:null,quota:"GN",pax:null,n:1,picks:[],paxes:[],ins:true,up:true,from:"NDLS",to:"BSB",dayOffset:3,train:null,cls:null,coach:null,berth:null,level:"all",viewing:false,view:"cut",cmp:[]};
 function meta(tr){var sg=SCHED[tr.no]&&segment(tr);return{no:tr.no,from:S.from,to:S.to,form:tr.form||"lhb",dep:sg?sg.all[sg.a].dep:tr.dep};}
 var $=function(s){return document.querySelector(s);};
 function el(t,c,x){var n=document.createElement(t);if(c)n.className=c;if(x!=null)n.textContent=x;return n;}
@@ -766,8 +806,17 @@ function paintTrains(){
       fares.appendChild(btn);});
     fares.addEventListener("mouseleave",function(){G.highlight(null);});
     card.addEventListener("mouseenter",function(){G.setRake(tr.rake,meta(tr));});
-    card.appendChild(fares);box.appendChild(card);
+    card.appendChild(fares);
+    var ex=el("div"),ck=el("label","cmpchk"),ci=el("input");ci.type="checkbox";ci.checked=S.cmp.some(function(x){return x.no===tr.no;});
+    ci.addEventListener("change",function(){S.cmp=S.cmp.filter(function(x){return x.no!==tr.no;});if(ci.checked){S.cmp.push(tr);if(S.cmp.length>2)S.cmp.shift();}paintTrains();if(S.cmp.length===2)say("Two trains picked. Press Compare.");});
+    ck.appendChild(ci);ck.appendChild(document.createTextNode("Compare"));ex.appendChild(ck);
+    if(on){var ap=el("button","linkish","Add to trip plan");ap.type="button";ap.addEventListener("click",function(){addLeg(tr);});ex.appendChild(ap);
+      var prev=lsGet("berth.plan",[]).filter(function(x){return x.to===S.from;}).pop();if(prev&&prev.no!==tr.no){var gp=legOf(tr).t0-prev.t1,cn=el("span","qnote");cn.style.marginLeft="10px";
+        cn.textContent=gp<0?"Leaves before "+prev.no+" gets you here":gp<90*6e4?"Tight: "+span(gp)+" after "+prev.no+" arrives":"Connects: "+span(gp)+" after "+prev.no+" arrives";if(gp<0)cn.style.color="#ff8a7a";ex.appendChild(cn);}}
+    card.appendChild(ex);card.id="tr-"+tr.no;box.appendChild(card);
   });
+  S.cmp=S.cmp.filter(function(x){return all.some(function(y){return y.no===x.no;});});
+  var tray=$("#cmp-tray");tray.hidden=!S.cmp.length;$("#cmp-txt").textContent=S.cmp.length===1?"Pick one more train to compare with "+S.cmp[0].no+".":S.cmp.length===2?"Compare "+S.cmp[0].no+" and "+S.cmp[1].no+".":"";$("#cmp-go").disabled=S.cmp.length<2;
   var note=$("#trains-note");
   if(CHECKED[key]){var days=Math.floor((Date.now()-Date.parse(CHECKED[key]+"T00:00:00+05:30"))/864e5),d=new Date(CHECKED[key]);
     note.textContent="Timings, running days and classes checked against erail.in on "+d.getDate()+" "+MON[d.getMonth()]+" "+d.getFullYear()+(days>0?" ("+days+(days===1?" day":" days")+" ago)":"")+". Fares are erail's estimate for this route. Seat availability here is illustrative: live availability only exists in the railway's own system."+(days>30?" This check is over a month old, so timings may have changed: confirm before you travel.":"");
@@ -933,7 +982,7 @@ function refundCalc(rec,n,fare0){var c=CLS[rec.cls],h=hoursLeft(rec),fare=fare0|
   else if(h>48){ch=flat;win="More than 48 hours before departure";}else if(h>12){ch=Math.max(flat,fare*.25);win="48 to 12 hours before departure";}else if(h>4){ch=Math.max(flat,fare*.5);win="12 to 4 hours before departure";}else{ch=fare;win="Chart prepared: no refund on a confirmed ticket";}
   ch=Math.round(ch*100)/100;var per=Math.round((fare-ch+(0))*100)/100,meals=0;return{ok:true,win:win,h:h,charge:ch,per:per,n:n,refund:Math.round(per*n*100)/100};}
 function statusWord(rec){var c=rec.pax.filter(function(p){return p.st==="CNF";}).length;return c===rec.pax.length?"Confirmed":c?"Partly cancelled":"Cancelled";}
-function openDlg(d){["#pnr-dlg","#trips-dlg","#cx-dlg"].forEach(function(q){var o=$(q);if(o!==d&&o.open)o.close?o.close():o.removeAttribute("open");});if(d.showModal){if(!d.open)d.showModal();}else d.setAttribute("open","");}
+function openDlg(d){["#pnr-dlg","#trips-dlg","#cx-dlg","#cmp-dlg","#plan-dlg"].forEach(function(q){var o=$(q);if(o!==d&&o.open)o.close?o.close():o.removeAttribute("open");});if(d.showModal){if(!d.open)d.showModal();}else d.setAttribute("open","");}
 function closeDlg(d){d.close?d.close():d.removeAttribute("open");}
 var CX=null;
 function openCancel(pnr){var rec=tripOf(pnr);if(!rec)return;CX=pnr;var d=$("#cx-dlg"),lst=$("#cx-list");
@@ -1030,6 +1079,9 @@ function paintPax(){
     $("#board-note").textContent="Board at a later stop on the same ticket. The fare stays from "+f[1]+", and once you change it you can't board at "+f[1]+".";}
   else bw.hidden=true;
   $("#px-err").textContent="";
+  var tqw=tqWait();$("#px-go").textContent=tqw?"Save as Tatkal plan":"Review and pay";
+  var tn=$("#px-tqnote");if(!tn){tn=el("p","qnote");tn.id="px-tqnote";$("#px-go").parentNode.insertBefore(tn,$("#px-go"));}
+  tn.textContent=tqw?"Tatkal for this date opens "+tqWhen(tqOpenAt(S.dayOffset,S.cls))+". Berth keeps the train, coach, "+U(S.cls)+"s and passengers ready, counts down, and lets you book in one tap when it opens (simulated).":"";
 }
 $("#pax-back").addEventListener("click",function(){show("berth");});
 $("#pax-form").addEventListener("submit",function(e){e.preventDefault();if(!S.train||!S.picks.length)return;
@@ -1045,7 +1097,7 @@ $("#pax-form").addEventListener("submit",function(e){e.preventDefault();if(!S.tr
   if(!err&&mob&&!/^[6-9]\d{9}$/.test(mob)){err="Mobile numbers are 10 digits and start with 6, 7, 8 or 9. Or leave it blank.";fld=$("#px-mob");}
   $("#px-err").textContent=err;if(err){fld.focus();return;}
   if($("#px-save").checked){var ppl=lsGet("berth.people",[]);out.forEach(function(p){ppl=ppl.filter(function(q){return q.name.toLowerCase()!==p.name.toLowerCase();});ppl.unshift({name:p.name,age:p.age,gen:p.gen,nat:p.nat});});lsSet("berth.people",ppl.slice(0,12));}
-  S.paxes=out;S.pax=out[0];S.ins=$("#px-ins").checked;S.up=$("#px-up").checked;S.board=$("#board-wrap").hidden?S.from:$("#px-board").value;show("pay");paintPay();});
+  S.paxes=out;S.pax=out[0];S.ins=$("#px-ins").checked;S.up=$("#px-up").checked;S.board=$("#board-wrap").hidden?S.from:$("#px-board").value;if(tqWait()){saveTq();return;}show("pay");paintPay();});
 function paintCount(){$("#pc-n").textContent=S.n;$("#pc-minus").disabled=S.n<=1;$("#pc-plus").disabled=S.n>=maxPax();$("#pc-max").textContent="Up to "+maxPax()+" on one ticket"+(S.quota==="TQ"?" in Tatkal":S.quota==="SS"?" in this quota":"")+".";}
 $("#pc-minus").addEventListener("click",function(){if(S.n>1){S.n--;paintCount();}});
 $("#pc-plus").addEventListener("click",function(){if(S.n<maxPax()){S.n++;paintCount();}});
@@ -1053,7 +1105,7 @@ function paintQuota(){var box=$("#quota");box.textContent="";QUOTA.forEach(funct
     b.addEventListener("click",function(){S.quota=q[0];paintQuota();});box.appendChild(b);});
   var n=$("#qnote"),o=S.dayOffset;
   if(S.quota==="GN")n.textContent="Open to everyone. Booking opens 60 days ahead.";
-  else if(S.quota==="TQ")n.textContent=o<1?"Tatkal for today has closed: it opens the day before the journey. Pick tomorrow or later.":"Tatkal for "+longDate(o)+" opens "+(o===1?"today":"on "+longDate(o-1))+": 10:00 for AC classes, 11:00 for Sleeper and second sitting. Your account must be Aadhaar-verified, it costs more, First AC isn't offered, and a confirmed Tatkal ticket is not refundable.";
+  else if(S.quota==="TQ")n.textContent=o<1?"Tatkal for today has closed: it opens the day before the journey. Pick tomorrow or later.":"Tatkal for "+longDate(o)+" opens "+(o===1?"today":"on "+longDate(o-1))+": 10:00 for AC classes, 11:00 for Sleeper and second sitting. Your account must be Aadhaar-verified, it costs more, First AC isn't offered, and a confirmed Tatkal ticket is not refundable. Pick your berths and passengers now and Berth holds them as a Tatkal plan, with a countdown and one-tap booking (simulated).";
   else if(S.quota==="LD")n.textContent="A few Sleeper berths kept for women travelling alone or with children under 12.";
   else if(S.quota==="SS")n.textContent="Lower berths kept for men 60 and over, women 45 and over, and pregnant women. One or two passengers.";
   else n.textContent="Berths for passengers with a railway-issued disability concession card. Have the card's number ready.";
@@ -1085,8 +1137,103 @@ $("#cx-go").addEventListener("click",function(){var trips=lsGet("berth.trips",[]
   closeDlg($("#cx-dlg"));say(idx.length+(idx.length===1?" passenger":" passengers")+" cancelled. Refund "+money(got)+" (concept).");
   if(cur==="ticket"&&S.pnr===rec.pnr)paintTicket();if($("#trips-dlg").open)paintTrips();});
 
+/* ---------- compare two trains ---------- */
+function punct(tr){var r=seed("on"+tr.no+S.from+S.to),b=/Rajdhani|Shatabdi|Vande|Tejas/i.test(tr.name)||tr.form==="vb"?78:62;return Math.round(b+r()*18-(durMin(tr)>900?8:0));}
+function pantry(tr){if(mealFor(tr,"CC")||mealFor(tr,"3A")||mealFor(tr,"EC"))return["Meals included, ordered with the ticket","catering in the fare"];if(/Rajdhani|Duronto/i.test(tr.name))return["Meals included in the fare","catering in the fare"];if(durMin(tr)>=600)return["Pantry car likely","est. from journey length"];return["No pantry; vendors and stalls at stops","est. from journey length"];}
+function paintCmp(){var A=S.cmp,b=$("#cmp-body");b.textContent="";if(A.length<2)return;
+  var f=byCode(S.from),t=byCode(S.to);b.appendChild(el("p","small",f[1]+" to "+t[1]+", "+longDate(S.dayOffset)+" · "+S.n+(S.n===1?" passenger":" passengers")));
+  var tb=el("table","cmp"),th=el("thead"),hr=el("tr");hr.appendChild(el("th",null,""));A.forEach(function(tr){var h=el("th",null,tr.no+" "+tr.name);if(tr.gen)h.appendChild(el("small",null,"Sample train"));hr.appendChild(h);});th.appendChild(hr);tb.appendChild(th);
+  var body=el("tbody");
+  function row(lbl,vals,best){var r=el("tr");r.appendChild(el("th",null,lbl));vals.forEach(function(v,i){var td=el("td",best!=null&&best===i?"win":null);if(Array.isArray(v)){td.appendChild(document.createTextNode(v[0]));if(v[1])td.appendChild(el("small",null,v[1]));}else td.textContent=v;r.appendChild(td);});body.appendChild(r);}
+  function better(a,b2,lower){return a===b2?null:(lower?(a<b2?0:1):(a>b2?0:1));}
+  row("Departs",A.map(function(tr){return tr.dep;}),null);
+  row("Arrives",A.map(function(tr){var k=plusDays(tr);return tr.arr+(k?" (+"+k+" day"+(k>1?"s":"")+")":"");}),null);
+  var dm=A.map(durMin);row("Journey time",A.map(function(tr){return tr.dur;}),better(dm[0],dm[1],true));
+  row("Runs",A.map(function(tr){return[runsText(tr),runsOn(tr,S.dayOffset)?"runs on your date":"not on "+DOW[dateFor(S.dayOffset).getDay()]];}),null);
+  var sp=A.map(function(tr){var g=segment(tr);return g?g.b-g.a-1:-1;});row("Stops on the way",sp.map(function(v){return v<0?"Not listed":v===0?"Non-stop":String(v);}),sp[0]<0||sp[1]<0?null:better(sp[0],sp[1],true));
+  row("Coaches",A.map(function(tr){return formText(tr);}),null);
+  row("Berth layout",A.map(function(tr){return ORDER.filter(function(c){return tr.cls[c];}).map(function(c){var k=CLS[c];return k.name+": "+coachesOf(tr,c).length+" coach"+(coachesOf(tr,c).length>1?"es":"")+", "+k.berths+" "+U(c)+"s each"+(k.per?", "+k.per+" per "+grpWord(c):"");}).join("; ");}),null);
+  row("Food on board",A.map(pantry),null);
+  var pc=A.map(punct);row("On time",pc.map(function(v){return[v+"% of runs within 15 min","illustrative estimate"];}),better(pc[0],pc[1],false));
+  var cls=ORDER.filter(function(c){return A[0].cls[c]||A[1].cls[c];});
+  cls.forEach(function(c){var vals=A.map(function(tr){var i=infoOn(tr,c,S.dayOffset);if(!i)return"Not offered";if(i.state==="none")return"Not running";return[money(i.fare)+(i.est?" est.":""),stateLine(i)[1]];});
+    var fs=A.map(function(tr){var i=infoOn(tr,c,S.dayOffset);return i&&i.state!=="none"?i.fare:Infinity;});row(CLS[c].name,vals,isFinite(fs[0])&&isFinite(fs[1])?better(fs[0],fs[1],true):null);});
+  var ar=el("tr");ar.appendChild(el("th",null,""));A.forEach(function(tr){var td=el("td"),bb=el("button","btn","Choose "+tr.no);bb.type="button";bb.addEventListener("click",function(){closeDlg($("#cmp-dlg"));var c=$("#tr-"+tr.no);if(c){c.scrollIntoView({block:"center",behavior:reduce?"auto":"smooth"});var fb=c.querySelector(".fare:not([disabled])");if(fb)fb.focus({preventScroll:true});}G.setRake(tr.rake,meta(tr));say("Pick a class on train "+tr.no+".");});td.appendChild(bb);ar.appendChild(td);});body.appendChild(ar);
+  tb.appendChild(body);b.appendChild(tb);b.appendChild(el("p","qnote","Highlighted: the better of the two on that line."));}
+$("#cmp-go").addEventListener("click",function(){paintCmp();openDlg($("#cmp-dlg"));$("#cmp-close").focus();});
+$("#cmp-clear").addEventListener("click",function(){S.cmp=[];paintTrains();});
+$("#cmp-close").addEventListener("click",function(){closeDlg($("#cmp-dlg"));});
+
+/* ---------- Tatkal countdown ---------- */
+function tqOpenAt(o,cls){var d=dateFor(o-1);d.setHours(CLS[cls]&&CLS[cls].ac?10:11,0,0,0);return d;}
+function tqWhen(d){var t=new Date(),o=Math.round((new Date(d.getFullYear(),d.getMonth(),d.getDate())-new Date(t.getFullYear(),t.getMonth(),t.getDate()))/864e5);return(o===0?"today":o===1?"tomorrow":"on "+DOW[d.getDay()]+" "+d.getDate()+" "+MON[d.getMonth()])+" at "+pad(d.getHours())+":00";}
+function tqWait(){return S.quota==="TQ"&&S.cls&&S.dayOffset>=1&&Date.now()<tqOpenAt(S.dayOffset,S.cls).getTime();}
+function isoOff(o){return isoOf(dateFor(o));}
+function offOfIso(iso){var t=new Date();t.setHours(0,0,0,0);var d=new Date(iso+"T00:00:00");return Math.round((d-t)/864e5);}
+function saveTq(){var o=S.dayOffset,P={no:S.train.no,name:S.train.name,from:S.from,to:S.to,date:isoOff(o),cls:S.cls,coach:S.coach,picks:S.picks.slice(),paxes:S.paxes,ins:S.ins,up:S.up,board:S.board,n:S.n,opens:tqOpenAt(o,S.cls).getTime(),sim:false};
+  tqMin=false;lsSet("berth.tatkal",P);paintTq();show("search");say("Tatkal plan saved. It opens "+tqWhen(new Date(P.opens))+".");}
+var tqTimer=null,tqMin=innerWidth<900;
+function paintTq(){var P=lsGet("berth.tatkal",null),bar=$("#tq-bar");if(tqTimer){clearInterval(tqTimer);tqTimer=null;}
+  if(!P||offOfIso(P.date)<0){bar.hidden=true;return;}
+  bar.hidden=false;var hd0=document.querySelector("header");bar.style.top=((hd0?hd0.getBoundingClientRect().bottom:56)+8)+"px";
+  var tick=function(){var left=P.sim?0:P.opens-Date.now(),open=left<=0,s0=Math.max(0,Math.floor(left/1000)),clock=(s0>=86400?Math.floor(s0/86400)+"d ":"")+pad(Math.floor(s0%86400/3600))+":"+pad(Math.floor(s0%3600/60))+":"+pad(s0%60);bar.textContent="";bar.className="tqbar"+(tqMin?" min":"");
+    var pl=el("button","pill");pl.type="button";pl.setAttribute("aria-expanded",tqMin?"false":"true");pl.appendChild(document.createTextNode(open?"Tatkal open":"Tatkal "+P.no));pl.appendChild(el("b",null,open?"Book now":clock));pl.appendChild(el("span",null,tqMin?"▾":"▴"));
+    pl.addEventListener("click",function(){tqMin=!tqMin;tick();bar.querySelector(".pill").focus();});bar.appendChild(pl);if(tqMin)return;
+    bar.appendChild(el("div","small",P.no+" "+P.name));
+    bar.appendChild(el("div","small",byCode(P.from)[1]+" → "+byCode(P.to)[1]+", "+longDate(offOfIso(P.date))+" · "+CLS[P.cls].name+" "+P.coach+" · "+U(P.cls)+(P.picks.length>1?"s ":" ")+P.picks.join(", ")));
+    bar.appendChild(el("div","qnote",open?"Your train, "+U(P.cls)+"s and passengers are filled in.":"Opens "+tqWhen(new Date(P.opens))+" (by your device clock)."));
+    var a=el("div","dlg-acts"),bk=el("button","btn",open?"Book in one tap":"Waiting…");bk.type="button";bk.disabled=!open;bk.addEventListener("click",function(){bookTq(P);});a.appendChild(bk);
+    if(!open){var sm=el("button","linkish","Simulate opening");sm.type="button";sm.addEventListener("click",function(){P.sim=true;lsSet("berth.tatkal",P);if(tqTimer){clearInterval(tqTimer);tqTimer=null;}tick();say("Simulated: Tatkal is open.");});a.appendChild(sm);}
+    var rm=el("button","linkish","Remove");rm.type="button";rm.addEventListener("click",function(){lsSet("berth.tatkal",null);paintTq();say("Tatkal plan removed.");});a.appendChild(rm);bar.appendChild(a);
+    if(open&&tqTimer){clearInterval(tqTimer);tqTimer=null;}};
+  if(!paintTq.r){paintTq.r=1;addEventListener("resize",function(){if(!bar.hidden){var h=document.querySelector("header");bar.style.top=((h?h.getBoundingClientRect().bottom:56)+8)+"px";}});}
+  tick();if(!(P.sim||P.opens<=Date.now()))tqTimer=setInterval(tick,1000);}
+function bookTq(P){var tr=trainsFor(P.from,P.to).filter(function(x){return x.no===P.no;})[0];if(!tr){say("That train isn't in the list any more.");return;}
+  S.from=P.from;S.to=P.to;S.dayOffset=offOfIso(P.date);S.quota="TQ";S.train=tr;S.cls=P.cls;S.coach=P.coach;S.picks=P.picks.slice();S.berth=S.picks[0];S.paxes=P.paxes;S.pax=P.paxes[0];S.n=P.n;S.ins=P.ins;S.up=P.up;S.board=P.board;
+  paintBoard("from");paintBoard("to");paintDates();paintQuota();G.setRake(tr.rake,meta(tr));lsSet("berth.tatkal",null);paintTq();show("pay");paintPay();say("Everything's filled in. Check the total and pay.");}
+
+/* ---------- multi-city plan ---------- */
+function legOf(tr){var o=S.dayOffset,d=dateFor(o),dm=mins(tr.dep);d.setHours(Math.floor(dm/60),dm%60,0,0);var a=new Date(d.getTime());a.setDate(a.getDate()+plusDays(tr));var am=mins(tr.arr);a.setHours(Math.floor(am/60),am%60,0,0);
+  return{no:tr.no,name:tr.name,from:S.from,to:S.to,date:isoOff(o),dep:tr.dep,arr:tr.arr,dur:tr.dur,t0:d.getTime(),t1:a.getTime(),gen:!!tr.gen};}
+function addLeg(tr){var L=lsGet("berth.plan",[]),g=legOf(tr);L=L.filter(function(x){return !(x.no===g.no&&x.date===g.date&&x.from===g.from);});L.push(g);L.sort(function(a,b){return a.t0-b.t0;});lsSet("berth.plan",L);planHint();
+  say("Added "+tr.no+" to your trip plan. "+L.length+(L.length===1?" leg.":" legs."));paintPlan();openDlg($("#plan-dlg"));$("#plan-close").focus();}
+function span(ms){var m=Math.round(ms/6e4);return hm(m);}
+function shortDT(t){var d=new Date(t);return DOW[d.getDay()]+" "+d.getDate()+" "+MON[d.getMonth()]+", "+pad(d.getHours())+":"+pad(d.getMinutes());}
+function planHint(){var n=lsGet("berth.plan",[]).length;$("#plan-hint").textContent=n?n+(n===1?" leg saved":" legs saved"):"Chain trains into one journey";}
+function paintPlan(){var L=lsGet("berth.plan",[]),b=$("#plan-body");b.textContent="";
+  if(!L.length){b.appendChild(el("p","small","No legs yet. On the train list, press “Add to trip plan” on a train. Then come back here to add the next leg from where it arrives, for example Kozhikode → Chennai Central → Varanasi."));return;}
+  var chain=[byCode(L[0].from)[1]];L.forEach(function(x){chain.push(byCode(x.to)[1]);});
+  var ride=L.reduce(function(s,x){return s+(x.t1-x.t0);},0),tot=L[L.length-1].t1-L[0].t0,sm=el("div","plan-sum");
+  sm.appendChild(el("b",null,chain.join(" → ")));sm.appendChild(el("div",null,L.length+(L.length===1?" leg":" legs")+" · leaves "+shortDT(L[0].t0)+" · arrives "+shortDT(L[L.length-1].t1)));
+  var bad=L.some(function(x,i){return i&&(x.t0<L[i-1].t1||x.from!==L[i-1].to);});
+  sm.appendChild(el("div",null,bad?"Fix the marked leg below: the plan doesn't join up yet.":L.length===1?"On the train "+span(ride)+".":"Door to door "+span(tot)+": "+span(ride)+" on trains, "+span(tot-ride)+" waiting between them."));b.appendChild(sm);
+  var ol=el("ol","plan-tl");
+  L.forEach(function(x,i){if(i){var p=L[i-1],gap=x.t0-p.t1,g=el("li","gap"),msg;
+      if(p.to!==x.from){g.className="gap bad";msg="Gap in the route: you arrive at "+byCode(p.to)[1]+" but this leg leaves from "+byCode(x.from)[1]+".";}
+      else if(gap<0){g.className="gap bad";msg="Clash: this train leaves "+span(-gap)+" before the last one arrives.";}
+      else if(gap<90*6e4){g.className="gap tight";msg="Tight change at "+byCode(x.from)[1]+": "+span(gap)+". Trains here often run late; allow at least 90 min.";}
+      else msg="Wait at "+byCode(x.from)[1]+": "+span(gap)+(gap>8*36e5?". Long enough for a retiring room or a look around.":".");
+      g.textContent=msg;ol.appendChild(g);}
+    var li=el("li","leg");li.appendChild(el("div","small","Leg "+(i+1)+" · "+x.no+" "+x.name+(x.gen?" (sample train)":"")));
+    li.appendChild(el("div","lt",byCode(x.from)[1]+" → "+byCode(x.to)[1]));li.appendChild(el("div","small",shortDT(x.t0)+" → "+shortDT(x.t1)+" · "+x.dur));
+    var a=el("div","dlg-acts"),bk=el("button","linkish","Book this leg");bk.type="button";bk.addEventListener("click",function(){var o=offOfIso(x.date);if(o<0){say("This leg's date has passed.");return;}
+        S.from=x.from;S.to=x.to;S.dayOffset=o;S.board=null;S.picks=[];S.berth=null;S.coach=null;S.cmp=[];paintBoard("from");paintBoard("to");paintDates();paintQuota();closeDlg($("#plan-dlg"));show("trains");paintTrains();G.mode("trains");
+        var c=$("#tr-"+x.no);if(c)c.scrollIntoView({block:"center"});say("Leg "+(i+1)+": "+byCode(x.from)[1]+" to "+byCode(x.to)[1]+", "+longDate(o)+". Train "+x.no+" is in the list.");});a.appendChild(bk);
+    var rm=el("button","linkish","Remove");rm.type="button";rm.addEventListener("click",function(){var M=lsGet("berth.plan",[]);M.splice(i,1);lsSet("berth.plan",M);planHint();paintPlan();});a.appendChild(rm);li.appendChild(a);ol.appendChild(li);});
+  b.appendChild(ol);
+  var last=L[L.length-1],nx=el("button","btn","Add the next leg from "+byCode(last.to)[1]);nx.type="button";
+  nx.addEventListener("click",function(){var ad=new Date(last.t1),t=new Date();t.setHours(0,0,0,0);ad.setHours(0,0,0,0);var o=Math.round((ad-t)/864e5);if(new Date(last.t1).getHours()>=20)o++;o=Math.max(0,Math.min(7,o));
+    S.from=last.to;if(S.to===S.from)S.to=L[0].from;S.dayOffset=o;S.board=null;S.picks=[];S.cmp=[];paintBoard("from");paintBoard("to");paintDates();paintQuota();closeDlg($("#plan-dlg"));show("search");G.mode("station");
+    var ti=$("#in-to");if(ti){ti.focus();ti.select&&ti.select();}say("Next leg from "+byCode(S.from)[1]+", "+longDate(o)+". Choose where to go next.");});
+  b.appendChild(el("p",null,""));b.appendChild(nx);
+  if(L.some(function(x){return offOfIso(x.date)>7;}))b.appendChild(el("p","qnote","The date strip in this concept covers 8 days; later legs keep their date in the plan."));}
+$("#plan-open").addEventListener("click",function(){paintPlan();openDlg($("#plan-dlg"));$("#plan-close").focus();});
+$("#plan-close").addEventListener("click",function(){closeDlg($("#plan-dlg"));});
+$("#plan-clear").addEventListener("click",function(){lsSet("berth.plan",[]);planHint();paintPlan();say("Trip plan cleared.");});
+planHint();paintTq();
+
 /* ---------- Hindi ---------- */
-var HI={"Route": "मार्ग", "Train": "ट्रेन", "Passenger": "यात्री", "Pay": "भुगतान", "Ticket": "टिकट", "My trips": "मेरी यात्राएँ", "PNR status": "PNR स्थिति", "Pick the berth, not a preference.": "पसंद नहीं, सीधे बर्थ चुनिए।", "Choose the exact berth from inside the coach, and see the view from it before you pay.": "कोच के अंदर से अपनी सही बर्थ चुनिए, और भुगतान से पहले वहाँ से दृश्य देखिए।", "From": "कहाँ से", "To": "कहाँ तक", "Travelling on": "यात्रा की तारीख", "Quota": "कोटा", "Passengers": "यात्री", "Find trains": "ट्रेनें खोजें", "Today": "आज", "Tomorrow": "कल", "General": "सामान्य", "Tatkal": "तत्काल", "Ladies": "महिला", "Lower berth (senior)": "लोअर बर्थ (वरिष्ठ)", "Divyang": "दिव्यांग", "Every berth, described": "हर बर्थ का पूरा ब्योरा", "Waiting lists in plain numbers": "प्रतीक्षा सूची, सीधे आँकड़ों में", "Where your coach stops": "आपका कोच कहाँ रुकेगा", "Change route or date": "मार्ग या तारीख बदलें", "Trains on this route": "इस मार्ग की ट्रेनें", "Point at a class and its coaches light up on the train.": "किसी श्रेणी पर पॉइंटर ले जाइए, ट्रेन पर उसके कोच चमक उठेंगे।", "Sort by": "क्रम", "Departure": "प्रस्थान", "Arrival": "आगमन", "Fastest": "सबसे तेज़", "Lowest fare": "सबसे कम किराया", "Class": "श्रेणी", "Any class": "कोई भी श्रेणी", "Only with seats": "सिर्फ़ खाली सीट वाली", "Monsoon rain: on": "मानसून बारिश: चालू", "Monsoon rain: off": "मानसून बारिश: बंद", "Back to trains": "ट्रेनों पर वापस", "Choose your berth": "अपनी बर्थ चुनिए", "Choose your seat": "अपनी सीट चुनिए", "Back to the coach": "कोच पर वापस", "Who's travelling?": "कौन यात्रा कर रहा है?", "Boarding at": "यहाँ से चढ़ेंगे", "Full name, as on their photo ID": "पूरा नाम, फ़ोटो पहचान पत्र के अनुसार", "Age": "उम्र", "Gender": "लिंग", "Choose": "चुनें", "Male": "पुरुष", "Female": "महिला", "Transgender": "ट्रांसजेंडर", "Nationality": "राष्ट्रीयता", "India": "भारत", "Other": "अन्य", "Concession": "रियायत", "None": "कोई नहीं", "Veg": "शाकाहारी", "Non-veg": "मांसाहारी", "No meal": "भोजन नहीं", "Fill from saved passengers": "सहेजे गए यात्रियों से भरें", "Review and pay": "जाँचें और भुगतान करें", "Back to passengers": "यात्रियों पर वापस", "Pay with": "भुगतान का तरीका", "UPI app": "UPI ऐप", "Debit or credit card": "डेबिट या क्रेडिट कार्ड", "Net banking": "नेट बैंकिंग", "Wallet": "वॉलेट", "You're on the train": "आपकी सीट पक्की", "Book another journey": "दूसरी यात्रा बुक करें", "Reservation number": "आरक्षण संख्या", "Confirmed": "कन्फ़र्म", "Partly cancelled": "आंशिक रूप से रद्द", "Cancelled": "रद्द", "Coach": "कोच", "Platform": "प्लेटफ़ॉर्म", "Departs": "प्रस्थान", "Paid": "भुगतान किया", "Base fare": "मूल किराया", "Reservation charge": "आरक्षण शुल्क", "Superfast charge": "सुपरफ़ास्ट शुल्क", "Where to stand on the platform": "प्लेटफ़ॉर्म पर कहाँ खड़े हों", "Watch it pull in": "ट्रेन को आते देखें", "Download ticket (PNG)": "टिकट डाउनलोड करें (PNG)", "If you cancel": "अगर आप रद्द करें", "Cancel passengers…": "यात्री रद्द करें…", "Coming back?": "वापसी?", "Book the return": "वापसी बुक करें", "Where's the train? (simulated)": "ट्रेन कहाँ है? (अनुमानित)", "Slide through the journey": "यात्रा में आगे-पीछे खिसकाएँ", "Close": "बंद करें", "Forget trips and saved passengers": "यात्राएँ और सहेजे यात्री मिटाएँ", "Cancel passengers": "यात्री रद्द करें", "Who isn't travelling?": "कौन यात्रा नहीं करेगा?", "Cancel": "रद्द करें", "Keep the ticket": "टिकट रखें", "10-digit PNR": "10 अंकों का PNR", "Check status": "स्थिति देखें", "Status": "स्थिति", "Upcoming": "आने वाली", "Past": "पिछली", "Inside the coach": "कोच के अंदर", "From the platform": "प्लेटफ़ॉर्म से", "Seat view": "सीट से दृश्य", "Door and toilet": "दरवाज़ा और शौचालय", "All levels": "सभी स्तर", "Lower": "नीचे", "Middle": "बीच", "Upper": "ऊपर", "Side": "साइड", "Whole coach": "पूरा कोच", "Depart and watch from the window": "चलिए, खिड़की से देखिए", "Back to the platform": "प्लेटफ़ॉर्म पर वापस", "Move us together": "हमें साथ बैठाएँ", "First AC": "फ़र्स्ट एसी", "AC 2-tier": "एसी 2-टियर", "AC 3-tier": "एसी 3-टियर", "AC 3-economy": "एसी 3-इकोनॉमी", "Sleeper": "स्लीपर", "Executive chair": "एग्ज़ीक्यूटिव चेयर", "AC chair car": "एसी चेयर कार", "Second sitting": "सेकंड सिटिंग", "Lower berth": "लोअर बर्थ", "Middle berth": "मिडिल बर्थ", "Upper berth": "अपर बर्थ", "Side lower": "साइड लोअर", "Side upper": "साइड अपर", "Window seat": "खिड़की वाली सीट", "Middle seat": "बीच की सीट", "Aisle seat": "गलियारे वाली सीट", "Swap stations": "स्टेशन बदलें", "Not running": "नहीं चलती", "Runs daily": "रोज़ चलती है", "Next": "अगला", "Sun": "रवि", "Mon": "सोम", "Tue": "मंगल", "Wed": "बुध", "Thu": "गुरु", "Fri": "शुक्र", "Sat": "शनि"},HIRX=[[/^(\d+) free$/,"$1 खाली"],[/^(\d+) left$/,"$1 बचीं"],[/^Pick (\d+) more (berth|seat)s?$/,"$1 और चुनें"],[/^Walk me to coach (\w+)$/,"मुझे कोच $1 तक ले चलें"],[/^Pay (₹[\d,.]+)$/,"$1 का भुगतान करें"],[/^(\d+) of (\d+) trains\.$/,"$2 में से $1 ट्रेनें।"]],LANG=lsGet("berth.lang","en");
+var HI={"Route": "मार्ग", "Train": "ट्रेन", "Passenger": "यात्री", "Pay": "भुगतान", "Ticket": "टिकट", "My trips": "मेरी यात्राएँ", "PNR status": "PNR स्थिति", "Pick the berth, not a preference.": "पसंद नहीं, सीधे बर्थ चुनिए।", "Choose the exact berth from inside the coach, and see the view from it before you pay.": "कोच के अंदर से अपनी सही बर्थ चुनिए, और भुगतान से पहले वहाँ से दृश्य देखिए।", "From": "कहाँ से", "To": "कहाँ तक", "Travelling on": "यात्रा की तारीख", "Quota": "कोटा", "Passengers": "यात्री", "Find trains": "ट्रेनें खोजें", "Today": "आज", "Tomorrow": "कल", "General": "सामान्य", "Tatkal": "तत्काल", "Ladies": "महिला", "Lower berth (senior)": "लोअर बर्थ (वरिष्ठ)", "Divyang": "दिव्यांग", "Every berth, described": "हर बर्थ का पूरा ब्योरा", "Waiting lists in plain numbers": "प्रतीक्षा सूची, सीधे आँकड़ों में", "Where your coach stops": "आपका कोच कहाँ रुकेगा", "Change route or date": "मार्ग या तारीख बदलें", "Trains on this route": "इस मार्ग की ट्रेनें", "Point at a class and its coaches light up on the train.": "किसी श्रेणी पर पॉइंटर ले जाइए, ट्रेन पर उसके कोच चमक उठेंगे।", "Sort by": "क्रम", "Departure": "प्रस्थान", "Arrival": "आगमन", "Fastest": "सबसे तेज़", "Lowest fare": "सबसे कम किराया", "Class": "श्रेणी", "Any class": "कोई भी श्रेणी", "Only with seats": "सिर्फ़ खाली सीट वाली", "Monsoon rain: on": "मानसून बारिश: चालू", "Monsoon rain: off": "मानसून बारिश: बंद", "Back to trains": "ट्रेनों पर वापस", "Choose your berth": "अपनी बर्थ चुनिए", "Choose your seat": "अपनी सीट चुनिए", "Back to the coach": "कोच पर वापस", "Who's travelling?": "कौन यात्रा कर रहा है?", "Boarding at": "यहाँ से चढ़ेंगे", "Full name, as on their photo ID": "पूरा नाम, फ़ोटो पहचान पत्र के अनुसार", "Age": "उम्र", "Gender": "लिंग", "Choose": "चुनें", "Male": "पुरुष", "Female": "महिला", "Transgender": "ट्रांसजेंडर", "Nationality": "राष्ट्रीयता", "India": "भारत", "Other": "अन्य", "Concession": "रियायत", "None": "कोई नहीं", "Veg": "शाकाहारी", "Non-veg": "मांसाहारी", "No meal": "भोजन नहीं", "Fill from saved passengers": "सहेजे गए यात्रियों से भरें", "Review and pay": "जाँचें और भुगतान करें", "Back to passengers": "यात्रियों पर वापस", "Pay with": "भुगतान का तरीका", "UPI app": "UPI ऐप", "Debit or credit card": "डेबिट या क्रेडिट कार्ड", "Net banking": "नेट बैंकिंग", "Wallet": "वॉलेट", "You're on the train": "आपकी सीट पक्की", "Book another journey": "दूसरी यात्रा बुक करें", "Reservation number": "आरक्षण संख्या", "Confirmed": "कन्फ़र्म", "Partly cancelled": "आंशिक रूप से रद्द", "Cancelled": "रद्द", "Coach": "कोच", "Platform": "प्लेटफ़ॉर्म", "Departs": "प्रस्थान", "Paid": "भुगतान किया", "Base fare": "मूल किराया", "Reservation charge": "आरक्षण शुल्क", "Superfast charge": "सुपरफ़ास्ट शुल्क", "Where to stand on the platform": "प्लेटफ़ॉर्म पर कहाँ खड़े हों", "Watch it pull in": "ट्रेन को आते देखें", "Download ticket (PNG)": "टिकट डाउनलोड करें (PNG)", "If you cancel": "अगर आप रद्द करें", "Cancel passengers…": "यात्री रद्द करें…", "Coming back?": "वापसी?", "Book the return": "वापसी बुक करें", "Where's the train? (simulated)": "ट्रेन कहाँ है? (अनुमानित)", "Slide through the journey": "यात्रा में आगे-पीछे खिसकाएँ", "Close": "बंद करें", "Compare": "तुलना करें", "Add to trip plan": "यात्रा योजना में जोड़ें", "Multi-city trip plan": "कई शहरों की यात्रा योजना", "Compare two trains": "दो ट्रेनों की तुलना", "Book in one tap": "एक टैप में बुक करें", "Save as Tatkal plan": "तत्काल योजना सहेजें", "Clear": "साफ़ करें", "Remove": "हटाएँ", "Book this leg": "यह हिस्सा बुक करें", "Simulate opening": "खुलना दिखाएँ (अनुकरण)", "Clear the plan": "योजना साफ़ करें", "Departs": "प्रस्थान", "Arrives": "आगमन", "Journey time": "यात्रा समय", "On time": "समय पर", "Forget trips and saved passengers": "यात्राएँ और सहेजे यात्री मिटाएँ", "Cancel passengers": "यात्री रद्द करें", "Who isn't travelling?": "कौन यात्रा नहीं करेगा?", "Cancel": "रद्द करें", "Keep the ticket": "टिकट रखें", "10-digit PNR": "10 अंकों का PNR", "Check status": "स्थिति देखें", "Status": "स्थिति", "Upcoming": "आने वाली", "Past": "पिछली", "Inside the coach": "कोच के अंदर", "From the platform": "प्लेटफ़ॉर्म से", "Seat view": "सीट से दृश्य", "Door and toilet": "दरवाज़ा और शौचालय", "All levels": "सभी स्तर", "Lower": "नीचे", "Middle": "बीच", "Upper": "ऊपर", "Side": "साइड", "Whole coach": "पूरा कोच", "Depart and watch from the window": "चलिए, खिड़की से देखिए", "Back to the platform": "प्लेटफ़ॉर्म पर वापस", "Move us together": "हमें साथ बैठाएँ", "First AC": "फ़र्स्ट एसी", "AC 2-tier": "एसी 2-टियर", "AC 3-tier": "एसी 3-टियर", "AC 3-economy": "एसी 3-इकोनॉमी", "Sleeper": "स्लीपर", "Executive chair": "एग्ज़ीक्यूटिव चेयर", "AC chair car": "एसी चेयर कार", "Second sitting": "सेकंड सिटिंग", "Lower berth": "लोअर बर्थ", "Middle berth": "मिडिल बर्थ", "Upper berth": "अपर बर्थ", "Side lower": "साइड लोअर", "Side upper": "साइड अपर", "Window seat": "खिड़की वाली सीट", "Middle seat": "बीच की सीट", "Aisle seat": "गलियारे वाली सीट", "Swap stations": "स्टेशन बदलें", "Not running": "नहीं चलती", "Runs daily": "रोज़ चलती है", "Next": "अगला", "Sun": "रवि", "Mon": "सोम", "Tue": "मंगल", "Wed": "बुध", "Thu": "गुरु", "Fri": "शुक्र", "Sat": "शनि"},HIRX=[[/^(\d+) free$/,"$1 खाली"],[/^(\d+) left$/,"$1 बचीं"],[/^Pick (\d+) more (berth|seat)s?$/,"$1 और चुनें"],[/^Walk me to coach (\w+)$/,"मुझे कोच $1 तक ले चलें"],[/^Pay (₹[\d,.]+)$/,"$1 का भुगतान करें"],[/^(\d+) of (\d+) trains\.$/,"$2 में से $1 ट्रेनें।"]],LANG=lsGet("berth.lang","en");
 function hiOf(t){if(HI[t])return HI[t];for(var i=0;i<HIRX.length;i++)if(HIRX[i][0].test(t))return t.replace(HIRX[i][0],HIRX[i][1]);return null;}
 function trNode(n){if(n.parentNode&&/^(SCRIPT|STYLE)$/.test(n.parentNode.nodeName))return;var k=n.__en!=null?n.__en:n.nodeValue,t=k.trim();if(!t)return;var h=hiOf(t);if(n.__en==null&&!h)return;if(n.__en==null)n.__en=k;var v=LANG==="hi"&&h?k.replace(t,h):k;if(n.nodeValue!==v)n.nodeValue=v;}
 function trTree(r){var w=document.createTreeWalker(r,NodeFilter.SHOW_TEXT),n;while((n=w.nextNode()))trNode(n);}
