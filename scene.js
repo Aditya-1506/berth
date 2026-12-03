@@ -4,17 +4,18 @@ window.BerthScene = function (X) {
   "use strict";
   if (!window.THREE) return null;
   var canvas = document.getElementById("gl"), renderer;
-  try { renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, powerPreference: "high-performance" }); } catch (e) { return null; }
+  var lite = X.q === "lite";
+  try { renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: !lite, powerPreference: lite ? "default" : "high-performance" }); } catch (e) { return null; }
   if (!renderer.getContext()) return null;
 
   var api = { ok: true, onPick: null };
   var V = THREE.Vector3, PI = Math.PI, seed = X.seed, CLS = X.CLS, berthType = X.berthType, TYPE_NAME = X.TYPE_NAME, S = X.S;
   var reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var small = Math.min(innerWidth, innerHeight) < 700;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, small ? 1.5 : 2));
+  renderer.setPixelRatio(lite ? 1 : Math.min(window.devicePixelRatio || 1, small ? 1.5 : 2));
   renderer.outputEncoding = THREE.sRGBEncoding;
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.enabled = !lite; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   var scene = new THREE.Scene();
   function col(h) { return new THREE.Color(h).convertSRGBToLinear(); }
   scene.fog = new THREE.FogExp2(col(0x1f1c2e), .0036);
@@ -76,7 +77,7 @@ window.BerthScene = function (X) {
     sunDir.set(-.55, sunUp, -.83).normalize(); hemi.color.copy(P.hs); hemi.groundColor.copy(P.hg); hemi.intensity = P.hi; sun.color.copy(P.sc); sun.intensity = P.si;
     scene.fog.color.copy(P.fog); scene.fog.density = P.fd; lamps.forEach(function (l) { l.intensity = P.lamp; }); renderer.toneMappingExposure = P.exp; };
   /* rain */
-  var rainG = new THREE.Group(), RN = small ? 1800 : 4000, rainPos = new Float32Array(RN * 6), rr0 = seed("rain");
+  var rainG = new THREE.Group(), RN = lite ? 800 : small ? 1800 : 4000, rainPos = new Float32Array(RN * 6), rr0 = seed("rain");
   for (var ri = 0; ri < RN; ri++) { var rx = (rr0() - .5) * 56, ry = rr0() * 30, rz = (rr0() - .5) * 44; rainPos.set([rx, ry, rz, rx + .06, ry - 1.4, rz], ri * 6); }
   var rainGeo = new THREE.BufferGeometry(); rainGeo.setAttribute("position", new THREE.BufferAttribute(rainPos, 3));
   rainG.add(new THREE.LineSegments(rainGeo, new THREE.LineBasicMaterial({ color: col(0xdde7f2), transparent: true, opacity: .6, depthWrite: false, fog: true }))); rainG.visible = false; scene.add(rainG);
@@ -817,7 +818,7 @@ window.BerthScene = function (X) {
 
   /* ---------- post ---------- */
   var composer = null, finalPass = null;
-  try { if (THREE.EffectComposer && THREE.UnrealBloomPass && THREE.ShaderPass) {
+  try { if (!lite && THREE.EffectComposer && THREE.UnrealBloomPass && THREE.ShaderPass) {
     composer = new THREE.EffectComposer(renderer); composer.addPass(new THREE.RenderPass(scene, camera));
     composer.addPass(new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), .55, .5, .88));
     finalPass = new THREE.ShaderPass({ uniforms: { tDiffuse: { value: null }, t: { value: 0 } }, vertexShader: "varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
@@ -854,7 +855,15 @@ window.BerthScene = function (X) {
   function resize() { var w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; if (composer) composer.setSize(w, h); }
   addEventListener("resize", resize); resize();
   var clock = new THREE.Clock();
-  function loop() { requestAnimationFrame(loop); var dt = Math.min(clock.getDelta(), .1); time += dt;
+  /* frame budget: full 60 fps, lite 30, and 10 while a form screen covers the view; auto mode steps down to lite if frames are slow */
+  var lastF = 0, idle = false, probe = { n: 0, t: 0 }, canAuto = X.q === "auto";
+  api.setIdle = function (v) { idle = !!v; };
+  function goLite() { if (lite) return; lite = true; renderer.setPixelRatio(1); composer = null; finalPass = null; renderer.shadowMap.enabled = false;
+    scene.traverse(function (o) { if (o.material) [].concat(o.material).forEach(function (m) { m.needsUpdate = true; }); }); resize(); if (X.onLite) X.onLite(); }
+  api.goLite = goLite;
+  function loop() { requestAnimationFrame(loop); var now = performance.now(), cap = idle ? 100 : lite ? 32 : 0; if (cap && now - lastF < cap - 2) return; lastF = now;
+    var raw = clock.getDelta(), dt = Math.min(raw, .1); time += dt;
+    if (canAuto && !lite && frames > 30 && document.visibilityState === "visible" && !idle) { probe.n++; probe.t += raw; if (probe.n === 120) { canAuto = false; if (probe.t / probe.n > 1 / 28) goLite(); } }
     if (arr.on) { arr.t += dt / arr.dur; var e = 1 - Math.pow(1 - Math.min(arr.t, 1), 3), nx = arr.from * (1 - e), dx = nx - trainG.position.x; trainG.position.x = nx; if (T) T.wheels.forEach(function (w) { w.rotation.z -= dx / .46; });
       if (arr.t >= 1) { arr.on = false; if (D.mode === "intro") go("search", 5); if (D.mode === "ticket") signal(true); if (arr.cb) { var cb = arr.cb; arr.cb = null; cb(); } } }
     if (dep.on) { dep.v = Math.min(dep.v + dt * (reduce ? .5 : .9), reduce ? 8 : 24); var ddx = dep.v * dt, room = 420 - (trainG.position.x - dep.x0); if (room <= 0) dep.on = false; else { ddx = Math.min(ddx, room); trainG.position.x += ddx; if (T) T.wheels.forEach(function (w) { w.rotation.z -= ddx / .46; }); } }

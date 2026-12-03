@@ -16,6 +16,9 @@ Berth is a design concept that reimagines how you'd pick a train, a coach and th
 - Day/night lighting, monsoon rain, Hindi language switch
 - Downloadable PNG ticket
 
+## Light on data
+3D view setting: **Automatic** (lite on low-memory phones, 2D when data saver is on), **Full**, **Lite** (no bloom or shadows, 30 fps, 1x resolution) or **Off** (2D only: the 3D library is never downloaded). Automatic also steps down to lite if the device drops frames, and the scene slows to 10 fps behind form screens.
+
 ## Run locally
 It's a static site — open `index.html` via any local server, e.g.
 
