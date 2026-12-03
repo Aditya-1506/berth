@@ -1,0 +1,1111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Berth — concept redesign of Indian Railways booking</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@500;600;700&family=Mukta:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a night departure, cinematic, but the booking stays plain and legible
+   IDEA a real station at dusk: the train at the platform, the coach you'll sleep in, the view from your berth
+   PICTURE a live 3D station; the camera flies from overview to the rake, into the coach with its roof off, then to your berth
+   COLOUR night indigo, sodium-lamp amber, signal-yellow station boards, oxide-maroon livery
+   TYPE Archivo Narrow for signage + Mukta for reading (sets Devanagari properly)
+   LAYOUT scene fills the screen; one glass dock per step (left, right), a bottom sheet on phones */
+:root{color-scheme:dark;--night:#0b0d14;--glass:rgba(12,14,21,.8);--glass2:rgba(255,255,255,.055);--line:rgba(255,255,255,.12);--paper:#F3EEE2;--dim:#C2BBAD;--mute:#958F85;--signal:#F2B705;--ink:#1d1a17;--oxide:#C2412F;--go:#6CCB97;--hold:#E9AE45;--wl:#EE7A66;--sans:"Mukta",system-ui,-apple-system,"Segoe UI",sans-serif;--cond:"Archivo Narrow","Arial Narrow","Mukta",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:radial-gradient(120% 80% at 70% 100%,#3a2433 0%,#151526 45%,#0b0d14 100%);color:var(--paper);font:16px/1.5 var(--sans)}
+h1,h2,h3,h4{font-family:var(--cond);font-weight:700;line-height:1.05;margin:0;letter-spacing:-.01em;text-wrap:balance}
+p{margin:0}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--signal);outline-offset:2px}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;z-index:0}
+#tags{position:fixed;inset:0;pointer-events:none;z-index:2;overflow:hidden}
+.tag{position:absolute;left:0;top:0;white-space:nowrap;font:600 13px/1 var(--cond);letter-spacing:.02em;padding:6px 9px;background:rgba(10,11,16,.82);border:1px solid rgba(242,183,5,.6);color:var(--paper);border-radius:3px;will-change:transform}
+.tag b{color:var(--signal);font-weight:700}
+.tag.big{font-size:15px;padding:8px 12px;background:var(--signal);color:var(--ink);border-color:var(--ink)}
+.tag::after{content:"";position:absolute;left:50%;top:100%;width:1px;height:14px;background:rgba(242,183,5,.7)}
+.tag.big::after{background:var(--signal);height:22px}
+#tip{position:fixed;z-index:6;pointer-events:none;font:600 13.5px/1.25 var(--cond);background:rgba(10,11,16,.9);border:1px solid var(--line);padding:6px 9px;border-radius:3px;transform:translate(14px,14px);white-space:nowrap}
+#tip span{color:var(--mute);font-weight:500}
+
+.top{position:fixed;top:0;left:0;right:0;z-index:5;display:flex;align-items:center;gap:22px;flex-wrap:wrap;padding:calc(12px + env(safe-area-inset-top,0px)) max(3vw,16px) 12px;background:linear-gradient(rgba(8,9,13,.85),rgba(8,9,13,.0))}
+.mark{font:700 26px/1 var(--cond);letter-spacing:-.02em;color:var(--paper)}
+.mark span{border-bottom:4px solid var(--signal)}
+.steps{display:flex;gap:4px;margin:0;padding:0;list-style:none;flex-wrap:wrap}
+.steps li{display:flex;align-items:center;gap:7px;padding:4px 12px 4px 0;font-size:14px;color:var(--mute)}
+.steps li b{font:600 12.5px var(--cond);width:21px;height:21px;border-radius:50%;display:grid;place-items:center;border:1.5px solid currentColor}
+.steps li[data-on=done]{color:var(--dim)}
+.steps li[data-on=now]{color:var(--paper);font-weight:600}
+.steps li[data-on=now] b{background:var(--signal);color:var(--ink);border-color:var(--signal)}
+
+.screen{position:fixed;inset:0;z-index:4;pointer-events:none;display:none}
+.screen[data-live]{display:block}
+.dock{pointer-events:auto;position:absolute;top:calc(68px + env(safe-area-inset-top,0px));bottom:16px;overflow-y:auto;overscroll-behavior:contain;background:var(--glass);backdrop-filter:blur(16px) saturate(1.15);-webkit-backdrop-filter:blur(16px) saturate(1.15);border:1px solid var(--line);border-radius:8px;padding:22px 22px 24px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.2) transparent}
+.dock.left{left:max(3vw,16px);width:min(470px,calc(100% - 32px))}
+.dock.right{right:max(3vw,16px);width:min(440px,calc(100% - 32px))}
+.dock.wide{width:min(470px,calc(100% - 32px))}
+.dock h1{font-size:clamp(34px,4.4vw,48px)}
+.dock h2{font-size:clamp(26px,3vw,34px)}
+.lede{color:var(--dim);margin-top:10px;font-size:16.5px;max-width:40ch}
+.route{color:var(--dim);font-size:15px;margin-top:6px}
+.route b{color:var(--paper);font-weight:600}
+.small{font-size:13.5px;color:var(--mute);margin-top:16px}
+.back{background:none;border:0;padding:0;margin-bottom:14px;cursor:pointer;color:var(--signal);font-weight:600;font-size:15px;text-decoration:underline;text-underline-offset:3px}
+
+/* station boards */
+.boards{position:relative;display:grid;gap:10px;margin-top:22px}
+.board{background:var(--signal);color:var(--ink);border:3px solid var(--ink);box-shadow:0 0 0 1px rgba(242,183,5,.5),0 10px 30px rgba(0,0,0,.35);padding:10px 64px 9px 14px;position:relative}
+.board:focus-within{box-shadow:0 0 0 3px var(--paper)}
+.b-role{font:600 13.5px var(--cond);color:rgba(29,26,23,.65)}
+.b-hi{font-weight:600;font-size:18px;line-height:1.2;min-height:1.2em}
+.board input{width:100%;background:transparent;border:0;padding:0;margin:0;font:700 clamp(24px,3vw,32px)/1.05 var(--cond);text-transform:uppercase;color:var(--ink)}
+.board input:focus{outline:0}
+.b-foot{display:flex;justify-content:space-between;gap:10px;margin-top:4px;border-top:2px solid rgba(29,26,23,.3);padding-top:3px;font-size:13.5px;font-weight:500}
+.b-code{font:700 16px var(--cond);letter-spacing:.06em}
+.swap{position:absolute;right:12px;top:50%;transform:translateY(-50%);z-index:3;width:44px;height:44px;border-radius:50%;border:2px solid var(--ink);background:var(--paper);cursor:pointer;display:grid;place-items:center;transition:transform .25s}
+.swap:hover{background:#fff}
+.swap:active{transform:translateY(-50%) rotate(180deg)}
+.sugg{position:relative}
+.sugg-list{position:absolute;z-index:20;left:0;right:0;top:calc(100% + 4px);background:#15171f;border:1px solid var(--line);max-height:260px;overflow:auto;border-radius:4px;box-shadow:0 14px 40px rgba(0,0,0,.5)}
+.sugg-list button{display:flex;width:100%;gap:10px;align-items:baseline;background:none;border:0;border-bottom:1px solid rgba(255,255,255,.06);padding:9px 12px;text-align:left;cursor:pointer}
+.sugg-list button:hover,.sugg-list button[aria-selected=true]{background:rgba(242,183,5,.16)}
+.s-en{font:600 17px var(--cond)}
+.s-hi{font-size:14px;color:var(--mute)}
+.s-code{margin-left:auto;font:700 14px var(--cond);color:var(--signal);letter-spacing:.05em}
+.label{font:600 14.5px var(--cond);color:var(--dim);margin:22px 0 8px}
+.dates{display:flex;gap:7px;overflow-x:auto;padding-bottom:4px}
+.date{flex:none;min-width:64px;border:1px solid var(--line);background:var(--glass2);padding:7px 10px;cursor:pointer;text-align:center;line-height:1.2;border-radius:4px}
+.date .dow{font-size:12.5px;color:var(--mute)}
+.date .dd{display:block;font:700 21px var(--cond)}
+.date[aria-pressed=true]{background:var(--paper);color:var(--ink);border-color:var(--paper)}
+.date[aria-pressed=true] .dow{color:#5a554d}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;background:var(--signal);color:var(--ink);font:700 18px var(--cond);padding:12px 24px;min-height:48px;cursor:pointer;border-radius:4px;transition:transform .15s,background .15s}
+.btn:hover{background:#ffc928}
+.btn:active{transform:translateY(1px)}
+.btn.full{width:100%;margin-top:22px}
+.btn-q{background:var(--glass2);color:var(--paper);border:1px solid var(--line);font-size:16px;padding:10px 16px;min-height:44px}
+.btn-q:hover{background:rgba(255,255,255,.12)}
+.quota{display:flex;flex-wrap:wrap;gap:6px}
+.quota .chip{min-height:38px;padding:6px 12px;font-size:14.5px}
+.qnote{font-size:13.8px;color:var(--dim);margin-top:9px;line-height:1.45}
+.form{display:grid;gap:12px;margin-top:16px}
+.form label{display:grid;gap:5px;font:600 14.5px var(--cond);color:var(--dim)}
+.form input,.form select{font:500 16px var(--sans);padding:10px 12px;border-radius:4px;border:1px solid var(--line);background:rgba(255,255,255,.07);color:var(--paper);min-height:44px;width:100%}
+.form select option{color:#111}
+.form .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.form .chk{display:flex;gap:10px;align-items:flex-start;font:400 14.3px/1.45 var(--sans);color:var(--dim)}
+.form .chk input{min-height:0;width:18px;height:18px;margin-top:2px;flex:none}
+.err{color:#ff9b8a;font-size:13.8px;min-height:1.2em;margin-top:6px}
+.badge{display:inline-block;font:600 12px var(--cond);padding:2px 7px;border-radius:2px;background:rgba(242,183,5,.16);color:var(--signal);margin-left:6px;vertical-align:middle}
+.plus{font:700 12px var(--cond);color:var(--signal);vertical-align:super;margin-left:3px}
+.ticket .plus{color:var(--oxide)}
+.tk-pax{font-size:14.5px;color:#3d3a34;margin-top:6px}
+.refund{margin-top:18px}
+.refund table{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
+.refund td{padding:7px 0;border-bottom:1px solid var(--line);color:var(--dim)}
+.refund td:last-child{text-align:right;color:var(--paper);font-weight:600}
+.pnr-open{pointer-events:auto;margin-left:auto;border:1px solid var(--line);background:rgba(12,14,21,.7);color:var(--paper);font:600 14px var(--cond);padding:6px 12px;border-radius:3px;min-height:36px;cursor:pointer}
+dialog.pnr{border:1px solid var(--line);border-radius:6px;background:#12141c;color:var(--paper);padding:20px;width:min(420px,92vw)}
+dialog.pnr::backdrop{background:rgba(0,0,0,.55)}
+dialog.pnr h2{font-size:22px}
+dialog.pnr .res{margin-top:12px;font-size:14.5px;color:var(--dim);line-height:1.5}
+dialog.pnr .res b{color:var(--paper)}
+.pcount{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pcount button{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--glass2);color:var(--paper);font:600 20px var(--sans);cursor:pointer}
+.pcount button:disabled{opacity:.35;cursor:not-allowed}
+.pcount b{font:700 22px var(--cond);min-width:18px;text-align:center}
+.pcount .qnote{margin:0}
+fieldset.pax{border:1px solid var(--line);border-radius:4px;padding:12px;display:grid;gap:10px;margin:0 0 10px}
+fieldset.pax legend{font:600 14.5px var(--cond);color:var(--paper);padding:0 6px}
+.t-meta{font-size:12.8px;color:var(--mute);margin-top:3px}
+.train.off .t-top{opacity:.55}
+.t-off{font-size:13.8px;color:var(--dim);padding:8px 0}
+.linkish{background:none;border:0;color:var(--signal);font:600 13.8px var(--sans);text-decoration:underline;cursor:pointer;padding:0}
+.fare:disabled{cursor:not-allowed;opacity:.5}
+.fare:disabled:hover{background:none}
+.f-price small{font-size:11px;color:var(--mute);font-weight:500}
+.small.stale{color:#ffb4a6}
+.picks{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:12px;font-size:14px}
+.picks .pk{border:1px solid #ff8a72;background:rgba(255,90,60,.16);color:var(--paper);font:600 13px var(--cond);padding:4px 9px;border-radius:3px;cursor:pointer}
+.tk-list{width:100%;border-collapse:collapse;font-size:13.5px;margin:10px 0 2px;color:#3d3a34}
+.tk-list th{text-align:left;font:600 12px var(--cond);color:#6b655c;padding:3px 0}
+.tk-list td{padding:4px 0;border-top:1px solid #ddd6c6}
+.tk-est{font-size:12px;color:#6b655c;margin-top:4px}
+.bay.cabin{border-color:rgba(242,183,5,.35)}
+.seatrow{padding:14px 3px 4px}
+.seatrow .b{width:30px;height:20px}
+.tfilters{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end;margin-top:12px}
+.tfilters label{display:grid;gap:4px;font:600 13.5px var(--cond);color:var(--dim)}
+.tfilters select{font:500 15px var(--sans);padding:7px 9px;border-radius:4px;border:1px solid var(--line);background:rgba(255,255,255,.07);color:var(--paper);min-height:40px}
+.tfilters select option{color:#111}
+.tfilters .chk{display:flex;gap:7px;align-items:center;font:500 14.5px var(--sans);min-height:40px}
+.sched-btn{display:block;margin:2px 0 8px}
+.sched{margin:0 0 10px;overflow-x:auto}
+.sched table{width:100%;border-collapse:collapse;font-size:13px}
+.sched th{text-align:left;font:600 12px var(--cond);color:var(--mute);padding:4px 6px 4px 0}
+.sched td{padding:5px 6px 5px 0;border-top:1px solid var(--line);color:var(--dim);white-space:nowrap}
+.sched td:first-child{white-space:normal}
+.sched tr.before td{opacity:.45}
+.sched tr.mine td{color:var(--paper);font-weight:600}
+.days7{margin-top:14px}
+.d7{display:flex;gap:5px;overflow-x:auto;padding-bottom:4px}
+.d7b{flex:none;display:grid;gap:2px;min-width:72px;padding:6px 8px;border:1px solid var(--line);border-radius:3px;background:var(--glass2);color:var(--dim);font:500 12px var(--sans);text-align:left;cursor:pointer}
+.d7b b{font:700 13.5px var(--cond);color:var(--paper)}
+.d7b.go b{color:#7ee2a5}.d7b.few b{color:var(--signal)}.d7b.rac b{color:var(--signal)}.d7b.wl b{color:#ff9b8a}
+.d7b[aria-pressed=true]{border-color:var(--paper);background:rgba(255,255,255,.14)}
+.d7b:disabled{opacity:.4;cursor:not-allowed}
+dl.sum{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:14px 0;font-size:14.5px}
+dl.sum dt{color:var(--mute)}dl.sum dd{margin:0;color:var(--paper)}
+fieldset.paym{border:1px solid var(--line);border-radius:4px;padding:12px;display:grid;gap:10px}
+fieldset.paym legend{font:600 14.5px var(--cond);padding:0 6px}
+fieldset.paym .chk{display:flex;gap:10px;align-items:center;font:500 15px var(--sans);min-height:32px}
+.routehelp p{margin:8px 0;font-size:14px;color:var(--dim)}
+.routehelp .chip{margin:2px 0}
+.trip{border-top:1px solid var(--line);padding:10px 0;display:grid;gap:3px;font-size:14px}
+#trips-dlg h3{margin:12px 0 2px;font:600 15px var(--cond)}
+.dlg-acts{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.tk-list tr.can td{text-decoration:line-through;opacity:.55}
+.tk-ok[data-x]{background:#8a3b2a}
+#t-rain{align-self:center}
+.tracker .trk{position:relative;height:18px;margin:10px 4px 6px;border-top:2px solid var(--line);top:9px}
+.tracker .trk i{position:absolute;top:-6px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:var(--glass2);border:2px solid var(--dim)}
+.tracker .trk b{position:absolute;top:-9px;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:var(--signal);box-shadow:0 0 0 3px rgba(242,183,5,.25)}
+.tracker label{display:grid;gap:6px;margin-top:12px;font:600 13.5px var(--cond);color:var(--dim)}
+.tracker input[type=range]{width:100%;accent-color:var(--signal)}
+.wlfig{margin:12px 0 4px}.wlfig figcaption{font:600 13.5px var(--cond);color:var(--dim);margin-bottom:4px}
+svg.wlc{width:100%;max-width:340px;height:auto;display:block}
+svg.wlc text{font:500 10.5px var(--sans);fill:var(--mute)}
+svg.wlc .g{stroke:var(--line);stroke-width:1}
+svg.wlc .ln{fill:none;stroke:var(--signal);stroke-width:2.5;stroke-linejoin:round}
+svg.wlc .dot{fill:var(--paper);stroke:var(--signal);stroke-width:2.5}
+.swap h3{font-size:16px}
+.hbtns{margin-left:auto;display:flex;gap:6px;flex:none}.hbtns .pnr-open{margin-left:0}
+@media (max-width:1000px){.steps li:not([data-on=now]) span{display:none}.top{gap:12px}}
+@media (max-width:480px){.hbtns .pnr-open{padding:5px 8px;font-size:12.5px;min-height:34px}.hbtns{gap:4px}.steps li{padding-right:3px}.steps li b{width:19px;height:19px}.top{gap:6px}}
+.notes{display:grid;gap:14px;margin-top:24px;border-top:1px solid var(--line);padding-top:18px}
+.notes h4{font-size:16.5px}
+.notes p{font-size:14.5px;color:var(--dim)}
+
+/* trains */
+.train{background:var(--glass2);border:1px solid var(--line);border-radius:6px;margin-top:14px;transition:border-color .2s}
+.train:hover,.train:focus-within{border-color:rgba(242,183,5,.55)}
+.t-top{padding:14px 15px 12px}
+.t-id{font:600 14px var(--cond);color:var(--mute);letter-spacing:.03em}
+.t-name{font:700 21px/1.1 var(--cond);margin:2px 0 10px}
+.tl{display:flex;align-items:center;gap:10px}
+.tl-t{font:700 24px/1 var(--cond)}
+.tl-p{font-size:13px;color:var(--mute);margin-top:2px}
+.tl-mid{flex:1;text-align:center;position:relative}
+.tl-mid span{font-size:13px;color:var(--dim);background:#1b1d26;padding:0 7px;position:relative;z-index:1;border-radius:2px}
+.tl-mid::before{content:"";position:absolute;left:0;right:0;top:50%;border-top:1.5px dashed rgba(255,255,255,.22)}
+.r{text-align:right}
+.fares{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));border-top:1px solid var(--line)}
+.fare{background:none;border:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:11px 11px 12px;text-align:left;cursor:pointer;transition:background .15s}
+.fare:last-child{border-right:0}
+.fare:hover,.fare:focus-visible{background:rgba(242,183,5,.12)}
+.f-cls{font:700 16px var(--cond)}
+.f-price{font:600 18px var(--cond);margin-top:4px;white-space:nowrap}
+.f-state{font-size:13.5px;font-weight:600;margin-top:3px;display:flex;align-items:center;gap:5px;line-height:1.25}
+.f-state.go{color:var(--go)}.f-state.few{color:var(--hold)}.f-state.wl{color:var(--wl)}
+.dot{width:7px;height:7px;border-radius:50%;background:currentColor;flex:none}
+.odds{height:4px;background:rgba(255,255,255,.12);margin-top:7px;border-radius:2px;overflow:hidden}
+.odds i{display:block;height:100%;background:var(--go)}
+.odds.mid i{background:var(--hold)}.odds.low i{background:var(--wl)}
+
+/* berth */
+.chips{pointer-events:auto;position:absolute;top:calc(68px + env(safe-area-inset-top,0px));left:max(3vw,16px);right:calc(max(3vw,16px) + min(440px,100% - 32px) + 16px);display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chip{border:1px solid var(--line);background:rgba(12,14,21,.78);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);padding:8px 14px;min-height:40px;border-radius:20px;cursor:pointer;font:600 15px var(--cond)}
+.chip[aria-pressed=true]{background:var(--paper);color:var(--ink);border-color:var(--paper)}
+.chip.sm{min-height:36px;padding:6px 12px;font-size:14px}
+.chip[disabled]{opacity:.4;cursor:not-allowed}
+.sep{width:1px;height:26px;background:var(--line);margin:0 4px}
+.hint{font-size:13.5px;color:var(--dim);text-shadow:0 1px 6px #000;flex-basis:100%;margin-top:2px}
+.ctabs{display:flex;gap:6px;flex-wrap:wrap;margin-top:16px}
+.ctab{border:1px solid var(--line);background:var(--glass2);padding:6px 12px;cursor:pointer;border-radius:4px;font:600 16px/1.25 var(--cond);min-height:44px}
+.ctab small{display:block;font:400 12.5px var(--sans);color:var(--mute)}
+.ctab[aria-pressed=true]{background:var(--paper);color:var(--ink);border-color:var(--paper)}
+.ctab[aria-pressed=true] small{color:#5a554d}
+.detail{margin-top:18px;border-top:1px solid var(--line);padding-top:16px}
+.d-berth{font:700 30px/1 var(--cond)}
+.d-type{color:var(--signal);font-weight:600;margin-top:4px}
+.d-body{font-size:15px;color:var(--dim);margin-top:10px}
+.facts{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px}
+.facts li{display:flex;gap:9px;font-size:14.3px;line-height:1.45;color:var(--dim)}
+.facts b{flex:none;width:18px;height:18px;border-radius:50%;background:rgba(242,183,5,.16);color:var(--signal);display:grid;place-items:center;font:700 11px var(--cond);margin-top:2px}
+.d-acts{display:grid;gap:8px;margin-top:18px}
+.plan{margin-top:18px;border-top:1px solid var(--line);padding-top:14px}
+.plan-h{font:600 14.5px var(--cond);color:var(--dim);margin-bottom:8px}
+.coach{overflow-x:auto;padding-bottom:6px}
+.run{display:flex;gap:0;min-width:max-content}
+.cap{flex:none;width:36px;border:1px solid var(--line);background:rgba(255,255,255,.05);margin:0 2px;display:grid;place-items:center;text-align:center;font-size:10.5px;color:var(--mute);line-height:1.1;border-radius:2px}
+.bay{flex:none;border:1px solid rgba(255,255,255,.08);margin:0 2px;padding:14px 4px 4px;display:grid;gap:4px;position:relative;border-radius:2px}
+.bay-no{position:absolute;top:2px;left:5px;font:600 10.5px var(--cond);color:var(--mute)}
+.bay-main{display:flex;gap:3px}
+.stack{display:grid;gap:3px}
+.aisle{height:6px;border-top:1px dashed rgba(255,255,255,.15)}
+.b{width:34px;height:23px;border:1px solid rgba(255,255,255,.18);background:#cfd8e3;color:#1d1a17;cursor:pointer;font:600 11.5px/1 var(--cond);display:grid;place-items:center;border-radius:2px;padding:0}
+.b small{font-size:9px;opacity:.75}
+.b.w{width:50px}
+.b[data-s=free]:hover,.b[data-s=free]:focus-visible{background:var(--signal)}
+.b[data-s=taken],.b[data-s=held]{cursor:not-allowed;opacity:.32}
+.b[aria-pressed=true]{background:var(--oxide)!important;color:#fff;border-color:#ff8a72}
+.legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:10px;font-size:13px;color:var(--mute)}
+.legend span{display:flex;align-items:center;gap:6px}
+.sw{width:14px;height:11px;border-radius:2px;flex:none}
+.sw.free{background:#cfd8e3}.sw.off{background:#cfd8e3;opacity:.32}.sw.hov{background:var(--signal)}.sw.pick{background:var(--oxide)}
+.panel{margin-top:18px}
+.panel h3{font-size:24px}
+.panel p{color:var(--dim);font-size:15.5px;margin-top:10px}
+.big-odds{display:flex;align-items:flex-end;gap:14px;margin-top:16px;flex-wrap:wrap}
+.big-odds b{font:700 64px/.85 var(--cond);color:var(--go)}
+.big-odds b.mid{color:var(--hold)}.big-odds b.low{color:var(--wl)}
+.big-odds span{font-size:14.5px;color:var(--dim);max-width:26ch}
+.bars{display:flex;gap:3px;margin-top:14px}
+.bars i{height:26px;flex:1;background:rgba(255,255,255,.1);border-radius:1px}
+.bars i[data-f]{background:var(--go)}
+.bars.mid i[data-f]{background:var(--hold)}.bars.low i[data-f]{background:var(--wl)}
+
+/* ticket */
+.ticket{margin-top:18px;background:var(--paper);color:var(--ink);border-radius:6px;padding:18px 18px 0;border-top:8px solid var(--oxide);animation:flip 1s cubic-bezier(.2,.8,.2,1) both;transform-origin:left center}
+@keyframes flip{from{transform:perspective(1000px) rotateY(-75deg);opacity:0}to{transform:none;opacity:1}}
+.tk-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.tk-pnr{font:600 13.5px var(--cond);color:#6b655c;letter-spacing:.05em}
+.tk-pnr b{display:block;font-size:24px;color:var(--ink);letter-spacing:.02em}
+.tk-ok{background:#2F6B4F;color:#fff;font:700 14px var(--cond);padding:4px 10px;border-radius:2px}
+.tk-train{font:700 21px var(--cond);margin-top:14px}
+.ticket .tl{margin-top:12px;padding:12px 0;border-top:1px solid #ddd6c6;border-bottom:1px solid #ddd6c6}
+.ticket .tl-p{color:#6b655c}
+.ticket .tl-mid span{background:var(--paper);color:#5a554d}
+.ticket .tl-mid::before{border-color:#c9c3b2}
+.tk-seat{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:14px 0}
+.tk-k{font-size:12.5px;color:#6b655c}
+.tk-v{font:700 21px/1.1 var(--cond)}
+.tk-v small{display:block;font:400 12.5px var(--sans);color:#5a554d}
+.tk-perf{margin:0 -18px;border-top:2px dashed #c9c3b2}
+.tk-fare{padding:12px 0 16px;font-size:14px;color:#5a554d}
+.tk-fare div{display:flex;justify-content:space-between;gap:12px;padding:2px 0}
+.tk-fare .tot{color:var(--ink);font-weight:600;border-top:1px solid #ddd6c6;margin-top:6px;padding-top:6px}
+.guide{margin-top:20px}
+.guide h3{font-size:21px}
+.guide p{color:var(--dim);font-size:15px;margin-top:9px}
+.strip{display:flex;gap:2px;overflow-x:auto;margin-top:12px;padding-bottom:4px}
+.strip i{flex:none;font:600 11px/1 var(--cond);font-style:normal;min-width:30px;height:30px;display:grid;place-items:center;border:1px solid var(--line);color:var(--mute);border-radius:2px}
+.strip i[data-k=eng]{background:#2a2c33;color:var(--paper)}
+.strip i[data-k=me]{background:var(--signal);color:var(--ink);border-color:var(--signal)}
+
+.veil{position:fixed;inset:0;z-index:8;display:grid;place-items:center;background:#0b0d14;transition:opacity 1.2s ease}
+.veil div{text-align:center}
+.veil b{display:block;font:700 44px var(--cond);border-bottom:4px solid var(--signal);padding-bottom:2px;margin:0 auto 12px;width:max-content}
+.veil span{color:var(--dim);font-size:15px}
+.veil.gone{opacity:0;pointer-events:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+body.nogl .gl-only{display:none!important}
+
+@media (max-width:760px){
+  .top{gap:10px;padding-bottom:8px}
+  .mark{font-size:22px}
+  .steps li{padding-right:6px;font-size:13px}
+  .steps li:not([data-on=now]) span{display:none}
+  .dock,.dock.left,.dock.right{top:auto;left:0;right:0;bottom:0;width:auto;max-height:58svh;border-radius:16px 16px 0 0;border-bottom:0;padding:18px max(16px,env(safe-area-inset-left,0px)) calc(20px + env(safe-area-inset-bottom,0px))}
+  #s-berth .dock{max-height:54svh}
+  .dock h1{font-size:30px}
+  .lede{font-size:15px}
+  .notes{display:none}
+  .chips{left:16px;right:16px;top:calc(58px + env(safe-area-inset-top,0px));flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}
+  .chip{flex:none}
+  .hint{display:none}
+  .tk-seat{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="gl" aria-label="3D view of the train and platform"></canvas>
+<div id="tags" aria-hidden="true"></div>
+<div id="tip" hidden></div>
+<div class="veil" id="veil"><div><b>Berth</b><span id="veil-msg">Bringing the train in</span></div></div>
+
+<header class="top">
+  <div class="mark"><span>Berth</span></div>
+  <ol class="steps" id="steps" aria-label="Booking progress">
+    <li><b>1</b><span>Route</span></li>
+    <li><b>2</b><span>Train</span></li>
+    <li><b>3</b><span>Berth</span></li>
+    <li><b>4</b><span>Passenger</span></li>
+    <li><b>5</b><span>Pay</span></li>
+    <li><b>6</b><span>Ticket</span></li>
+  </ol>
+  <div class="hbtns">
+  <button class="pnr-open" id="lang-btn" type="button" lang="hi" aria-label="हिंदी में देखें (view in Hindi)">हिंदी</button>
+  <button class="pnr-open" id="trips-open" type="button">My trips</button>
+  <button class="pnr-open" id="pnr-open" type="button">PNR status</button>
+  </div>
+</header>
+
+<main>
+<section class="screen" id="s-search" aria-labelledby="h-search">
+  <div class="dock left">
+    <h1 id="h-search">Pick the berth, not a preference.</h1>
+    <p class="lede">Choose the exact berth from inside the coach, and see the view from it before you pay.</p>
+    <div class="boards">
+      <div class="sugg">
+        <div class="board">
+          <div class="b-role">From</div>
+          <div class="b-hi" id="hi-from"></div>
+          <label class="sr" for="in-from">Boarding station</label>
+          <input id="in-from" autocomplete="off" spellcheck="false">
+          <div class="b-foot"><span class="b-code" id="code-from"></span><span id="elev-from"></span></div>
+        </div>
+        <div class="sugg-list" id="list-from" role="listbox" hidden></div>
+      </div>
+      <div class="sugg">
+        <div class="board">
+          <div class="b-role">To</div>
+          <div class="b-hi" id="hi-to"></div>
+          <label class="sr" for="in-to">Destination station</label>
+          <input id="in-to" autocomplete="off" spellcheck="false">
+          <div class="b-foot"><span class="b-code" id="code-to"></span><span id="elev-to"></span></div>
+        </div>
+        <div class="sugg-list" id="list-to" role="listbox" hidden></div>
+      </div>
+      <button class="swap" id="swap" type="button" aria-label="Swap stations"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#1d1a17" stroke-width="2"><path d="M7 3v12l-3.2-3.2M13 17V5l3.2 3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </div>
+    <div class="label">Travelling on</div>
+    <div class="dates" id="dates"></div>
+    <div class="label" id="q-label">Quota</div>
+    <div class="quota" id="quota" role="radiogroup" aria-labelledby="q-label"></div>
+    <p class="qnote" id="qnote"></p>
+    <div class="label" id="pc-label">Passengers</div>
+    <div class="pcount" role="group" aria-labelledby="pc-label"><button type="button" id="pc-minus" aria-label="One fewer passenger">−</button><b id="pc-n" aria-live="polite">1</b><button type="button" id="pc-plus" aria-label="One more passenger">+</button><span class="qnote" id="pc-max"></span></div>
+    <button class="btn full" id="go-trains" type="button">Find trains</button>
+    <div class="notes">
+      <div><h4>Every berth, described</h4><p>Side upper has the least headroom and the most privacy. You'll know before you pick it.</p></div>
+      <div><h4>Waiting lists in plain numbers</h4><p>Not "GNWL 47/WL 23". How often that position actually travelled, over the last thirty departures.</p></div>
+      <div><h4>Where your coach stops</h4><p>Which end of the platform, so you aren't running at 4 a.m.</p></div>
+    </div>
+    <p class="small">A design concept. Not affiliated with IRCTC or Indian Railways; nothing here books a real ticket. Timings for Kozhikode–Coimbatore, New Delhi–Varanasi, Chennai–Bengaluru and Mumbai–Pune were checked against erail.in on 3 Dec 2026; every other route, and all fares and occupancy, are sample data.</p>
+  </div>
+</section>
+
+<section class="screen" id="s-trains" aria-labelledby="h-trains">
+  <div class="dock right">
+    <button class="back" type="button" data-goto="search">Change route or date</button>
+    <h2 id="h-trains">Trains on this route</h2>
+    <p class="route" id="trains-route"></p>
+    <p class="route" id="trains-dir"></p>
+    <p class="small gl-only" style="margin-top:8px">Point at a class and its coaches light up on the train.</p>
+    <div class="tfilters">
+      <label>Sort by <select id="t-sort"><option value="dep">Departure</option><option value="arr">Arrival</option><option value="dur">Fastest</option><option value="fare">Lowest fare</option></select></label>
+      <label>Class <select id="t-cls"><option value="">Any class</option></select></label>
+      <label class="chk"><input type="checkbox" id="t-avail"> Only with seats</label>
+      <button class="chip sm" type="button" id="t-rain" aria-pressed="false" hidden>Monsoon rain</button>
+    </div>
+    <p class="small" id="t-count" aria-live="polite" style="margin-top:6px"></p>
+    <div id="train-list"></div>
+    <p class="small" id="trains-note"></p>
+  </div>
+</section>
+
+<section class="screen" id="s-berth" aria-labelledby="h-berth">
+  <div class="chips gl-only" id="chips"></div>
+  <div class="dock right" id="berth-dock">
+    <button class="back" type="button" data-goto="trains">Back to trains</button>
+    <h2 id="h-berth">Choose your berth</h2>
+    <p class="route" id="berth-route"></p>
+    <div id="berth-body"></div>
+  </div>
+</section>
+
+<section class="screen" id="s-pax" aria-labelledby="h-pax">
+  <div class="dock right">
+    <button class="back" type="button" id="pax-back">Back to the coach</button>
+    <h2 id="h-pax">Who's travelling?</h2>
+    <p class="route" id="pax-route"></p>
+    <form class="form" id="pax-form" novalidate>
+      <div id="px-list"></div>
+      <label id="board-wrap">Boarding at<select id="px-board"></select><span class="qnote" id="board-note"></span></label>
+      <label>Mobile for PNR and chart updates (optional)<input id="px-mob" inputmode="tel" maxlength="10" autocomplete="tel-national"></label>
+      <label class="chk"><input type="checkbox" id="px-save" checked><span>Save these passengers on this device, to fill in faster next time</span></label>
+      <label class="chk"><input type="checkbox" id="px-ins" checked><span>Add travel insurance (₹0.45). Covers accidents on this journey; the policy details arrive by SMS and email.</span></label>
+      <label class="chk"><input type="checkbox" id="px-up" checked><span>Upgrade me if a berth in a higher class frees up, at no extra cost.</span></label>
+      <p class="qnote">Children under 5 travel free without a berth. Carry the same photo ID you name here; it is checked on the train.</p>
+      <p class="err" id="px-err" role="alert"></p>
+      <button class="btn full" type="submit" id="px-go">Review and pay</button>
+    </form>
+  </div>
+</section>
+
+<section class="screen" id="s-pay" aria-labelledby="h-pay">
+  <div class="dock right">
+    <button class="back" type="button" id="pay-back">Back to passengers</button>
+    <h2 id="h-pay">Review and pay</h2>
+    <div id="pay-sum"></div>
+    <fieldset class="paym" id="paym"><legend>Pay with</legend>
+      <label class="chk"><input type="radio" name="pm" value="UPI" checked> UPI app</label>
+      <label class="chk"><input type="radio" name="pm" value="Card"> Debit or credit card</label>
+      <label class="chk"><input type="radio" name="pm" value="Net banking"> Net banking</label>
+      <label class="chk"><input type="radio" name="pm" value="Wallet"> Wallet</label>
+    </fieldset>
+    <p class="qnote">A concept: this screen never asks for card numbers, UPI IDs or passwords, and nothing is charged. Pressing pay just shows what happens next.</p>
+    <button class="btn full" type="button" id="pay-go">Pay</button>
+    <p class="qnote" id="pay-status" role="status"></p>
+  </div>
+</section>
+
+<section class="screen" id="s-ticket" aria-labelledby="h-ticket">
+  <div class="dock right wide">
+    <h2 id="h-ticket">You're on the train</h2>
+    <p class="route">A concept: nothing was charged and no ticket exists.</p>
+    <div id="ticket-body"></div>
+    <button class="btn-q btn" type="button" data-goto="search" style="margin-top:18px">Book another journey</button>
+  </div>
+</section>
+</main>
+<div class="sr" id="say" role="status" aria-live="polite"></div>
+<dialog class="pnr" id="trips-dlg" aria-labelledby="trips-h">
+  <h2 id="trips-h">My trips</h2>
+  <div id="trips-list"></div>
+  <p class="qnote">Kept only in this browser. A concept: these are not real bookings.</p>
+  <div class="dlg-acts"><button class="btn btn-q" type="button" id="trips-close">Close</button><button class="linkish" type="button" id="trips-clear">Forget trips and saved passengers</button></div>
+</dialog>
+<dialog class="pnr" id="cx-dlg" aria-labelledby="cx-h">
+  <h2 id="cx-h">Cancel passengers</h2>
+  <p class="small" id="cx-when"></p>
+  <fieldset class="paym" id="cx-list"><legend>Who isn't travelling?</legend></fieldset>
+  <div class="res" id="cx-sum" role="status"></div>
+  <p class="qnote">A concept: nothing is refunded for real. Convenience fee and insurance aren't refunded.</p>
+  <div class="dlg-acts"><button class="btn" type="button" id="cx-go">Cancel</button><button class="btn btn-q" type="button" id="cx-close">Keep the ticket</button></div>
+</dialog>
+<dialog class="pnr" id="pnr-dlg" aria-labelledby="pnr-h">
+  <h2 id="pnr-h">PNR status</h2>
+  <form class="form" id="pnr-form" novalidate>
+    <label>10-digit PNR<input id="pnr-in" inputmode="numeric" maxlength="12" autocomplete="off"></label>
+    <button class="btn" type="submit">Check status</button>
+  </form>
+  <div class="res" id="pnr-res" role="status"></div>
+  <button class="btn btn-q" type="button" id="pnr-close" style="margin-top:14px">Close</button>
+</dialog>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+<script src="scene.js"></script>
+<script>
+(function(){
+"use strict";
+
+/* ================= data ================= */
+var ST=[["NDLS","New Delhi","नई दिल्ली",216],["DLI","Delhi Jn","दिल्ली जंक्शन",219],["NZM","Hazrat Nizamuddin","हज़रत निज़ामुद्दीन",214],["BSB","Varanasi Jn","वाराणसी जंक्शन",81,"","banaras benares kashi"],["CNB","Kanpur Central","कानपुर सेंट्रल",126],["LKO","Lucknow","लखनऊ",123],["PRYJ","Prayagraj Jn","प्रयागराज जंक्शन",98,"","allahabad ald"],["PNBE","Patna Jn","पटना जंक्शन",53],["HWH","Howrah Jn","हावड़ा",12,"হাওড়া"],["MMCT","Mumbai Central","मुंबई सेंट्रल",11],["CSMT","Mumbai CSMT","मुंबई सीएसएमटी",10,"छ. शिवाजी महाराज टर्मिनस","chhatrapati shivaji vt victoria"],["MAS","Chennai Central","चेन्नई सेंट्रल",9,"சென்னை சென்ட்ரல்","madras puratchi thalaivar mgr"],["SBC","KSR Bengaluru","केएसआर बेंगलुरु",906,"ಕೆಎಸ್ಆರ್ ಬೆಂಗಳೂರು","bangalore bengaluru majestic city krantivira sangolli rayanna"],["ADI","Ahmedabad Jn","अहमदाबाद जंक्शन",53],["JP","Jaipur","जयपुर",431],["AGC","Agra Cantt","आगरा कैंट",169],["BPL","Bhopal Jn","भोपाल जंक्शन",498],["NGP","Nagpur","नागपुर",310],["PUNE","Pune Jn","पुणे जंक्शन",555],["SC","Secunderabad Jn","सिकंदराबाद जंक्शन",536],["ASR","Amritsar Jn","अमृतसर जंक्शन",234],["JAT","Jammu Tawi","जम्मू तवी",332],["GHY","Guwahati","गुवाहाटी",54],["TVC","Thiruvananthapuram Central","तिरुवनंतपुरम सेंट्रल",4,"തിരുവനന്തപുരം സെൻട്രൽ","trivandrum tvm"],["ERS","Ernakulam Jn","एर्नाकुलम जंक्शन",4],["CLT","Kozhikode","कोझिकोड",4,"കോഴിക്കോട്","calicut kozhikkode"],["CBE","Coimbatore Jn","कोयंबटूर जंक्शन",411,"கோயம்புத்தூர் சந்திப்பு","kovai"],["BBS","Bhubaneswar","भुवनेश्वर",26],["RNC","Ranchi","राँची",629],["JU","Jodhpur Jn","जोधपुर जंक्शन",231],["UDZ","Udaipur City","उदयपुर सिटी",577],["DDN","Dehradun","देहरादून",640],["HW","Haridwar Jn","हरिद्वार जंक्शन",294],["GKP","Gorakhpur Jn","गोरखपुर जंक्शन",84],["MB","Moradabad","मुरादाबाद",198],["BE","Bareilly","बरेली",169],["JBP","Jabalpur","जबलपुर",412],["INDB","Indore Jn","इंदौर जंक्शन",553],["RJT","Rajkot Jn","राजकोट जंक्शन",134],["VSKP","Visakhapatnam","विशाखापत्तनम",6],["MYS","Mysuru Jn","मैसूरु जंक्शन",763]];
+function byCode(c){for(var i=0;i<ST.length;i++)if(ST[i][0]===c)return ST[i];return ST[0];}
+var S={sort:"dep",fAvail:false,fCls:"",board:null,quota:"GN",pax:null,n:1,picks:[],paxes:[],ins:true,up:true,from:"NDLS",to:"BSB",dayOffset:3,train:null,cls:null,coach:null,berth:null,level:"all",viewing:false,view:"cut"};
+function meta(tr){var sg=SCHED[tr.no]&&segment(tr);return{no:tr.no,from:S.from,to:S.to,form:tr.form||"lhb",dep:sg?sg.all[sg.a].dep:tr.dep};}
+var $=function(s){return document.querySelector(s);};
+function el(t,c,x){var n=document.createElement(t);if(c)n.className=c;if(x!=null)n.textContent=x;return n;}
+var reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+function say(m){$("#say").textContent=m;}
+function money(n){return "₹"+(n%1?n.toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2}):n.toLocaleString("en-IN"));}
+function seed(str){var h=2166136261;for(var i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619);}return function(){h+=0x6D2B79F5;var t=h;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296;};}
+function dateFor(o){var d=new Date();d.setDate(d.getDate()+o);return d;}
+var DOW=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"],MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+function longDate(o){var d=dateFor(o);return DOW[d.getDay()]+" "+d.getDate()+" "+MON[d.getMonth()];}
+var CLS={"1A":{name:"First AC",berths:24,per:4,pre:"H",ac:1,resv:60,sf:75,flat:240},"2A":{name:"AC 2-tier",berths:46,per:6,pre:"A",ac:1,resv:50,sf:45,flat:200,tq:[400,500]},"3A":{name:"AC 3-tier",berths:64,per:8,pre:"B",ac:1,resv:40,sf:45,flat:180,tq:[300,400]},"3E":{name:"AC 3-economy",berths:80,per:8,pre:"M",ac:1,resv:40,sf:45,flat:180,tq:[300,400]},SL:{name:"Sleeper",berths:72,per:8,pre:"S",resv:20,sf:30,flat:120,tq:[100,200]},EC:{name:"Executive chair",berths:56,per:4,seat:1,pre:"E",ac:1,resv:60,sf:75,flat:240,tq:[400,500]},CC:{name:"AC chair car",berths:78,per:5,seat:1,pre:"C",ac:1,resv:40,sf:45,flat:180,tq:[125,225]},"2S":{name:"Second sitting",berths:108,per:6,seat:1,pre:"D",resv:15,sf:15,flat:60,tq:[10,15],tqPct:.1}};
+var ORDER=["1A","2A","3A","3E","SL","EC","CC","2S"];
+/* Fares: erail.in's per-route estimate (3 Dec 2026). 3E and EC aren't on erail's route page, so they're estimated and marked. */
+var FARE={"CLT-CBE":{"1A":1165,"2A":700,"3A":495,SL:140,CC:315,"2S":85},"MAS-SBC":{"1A":1425,"2A":850,"3A":595,SL:220,EC:1015,CC:480,"2S":130},"CSMT-PUNE":{"1A":1165,"2A":700,"3A":495,SL:140,EC:560,CC:260,"2S":70},"NDLS-BSB":{"1A":2560,"2A":1515,"3A":1050,"3E":975,SL:385,EC:1640,CC:840,"2S":225}},FARE_EST={"3E":1,EC:1};
+var CHECKED={"CLT-CBE":"2026-12-03","NDLS-BSB":"2026-12-03","MAS-SBC":"2026-12-03","CSMT-PUNE":"2026-12-03"};
+function mkCls(route,no,list){var r=seed(no+route),o={};list.forEach(function(c){var s=["go","go","few","wl","rac"][Math.floor(r()*5)],x={fare:FARE[route][c],state:s,est:!!FARE_EST[c]};
+  if(s==="go")x.left=20+Math.floor(r()*150);else if(s==="few")x.left=1+Math.floor(r()*5);else if(s==="rac")x.rac=1+Math.floor(r()*14);else{x.wl=4+Math.floor(r()*50);x.odds=2+Math.floor(r()*8);}o[c]=x;});
+  if(!list.some(function(c){return o[c].state==="go"||o[c].state==="few";}))o[list[0]]={fare:FARE[route][list[0]],state:"go",left:24,est:!!FARE_EST[list[0]]};return o;}
+function rk(head,parts,tail){var o=head.slice();parts.forEach(function(p){for(var i=1;i<=p[1];i++)o.push(p[0]+i);});return o.concat(tail);}
+var VBCC=rk([],[["C",7],["E",2]],[]).concat(["C8","C9","C10","C11","C12","C13","C14"]);
+var SEEDED={"NDLS-BSB":[
+ {no:"12562",name:"Swatantrata Senani Express",form:"lhb",dep:"21:15",arr:"08:05",dur:"10h 50m",days:null,rake:rk(["ENG","SLR","GEN","GEN"],[["S",6],["M",2],["B",4],["A",2],["H",1]],["PC","SLR"]),cls:mkCls("NDLS-BSB","12562",["1A","2A","3A","3E","SL"])},
+ {no:"22436",name:"Vande Bharat Express",form:"vb",dep:"06:00",arr:"14:00",dur:"8h 00m",days:[0,1,2,3,5,6],rake:VBCC,cls:mkCls("NDLS-BSB","22436",["EC","CC"])},
+ {no:"12392",name:"Shramjeevi Express",form:"icf",dep:"13:10",arr:"02:10",dur:"13h 00m",days:null,rake:rk(["ENG","SLR","GEN","GEN"],[["S",8],["B",3],["A",1],["H",1]],["SLR"]),cls:mkCls("NDLS-BSB","12392",["1A","2A","3A","SL"])},
+ {no:"22416",name:"Vande Bharat Express",form:"vb",dep:"15:00",arr:"23:05",dur:"8h 05m",days:[0,1,3,4,5,6],rake:VBCC,cls:mkCls("NDLS-BSB","22416",["EC","CC"])},
+ {no:"22418",name:"Mahamana Express",form:"lhb",dep:"18:40",arr:"08:25",dur:"13h 45m",days:[1,3,5],rake:rk(["ENG","SLR","GEN"],[["S",7],["B",4],["A",1],["H",1]],["PC","SLR"]),cls:mkCls("NDLS-BSB","22418",["1A","2A","3A","SL"])},
+ {no:"27422",name:"Vande Bharat Sleeper",form:"vbs",dep:"21:40",arr:"07:10",dur:"9h 30m",days:[0,1,2,3,4,5],rake:rk([],[["B",11],["A",4],["H",1]],[]),cls:mkCls("NDLS-BSB","27422",["1A","2A","3A"])}],
+"MAS-SBC":[
+ {no:"20607",name:"Vande Bharat Express (to Mysuru)",form:"vb",dep:"05:50",arr:"10:00",dur:"4h 10m",days:[0,1,2,4,5,6],rake:VBCC,cls:mkCls("MAS-SBC","20607",["EC","CC"])},
+ {no:"12007",name:"Shatabdi Express (to Mysuru)",form:"lhb",dep:"06:00",arr:"10:30",dur:"4h 30m",days:[0,1,2,3,5,6],rake:rk(["ENG","SLR"],[["E",1],["C",11]],["SLR"]),cls:mkCls("MAS-SBC","12007",["EC","CC"])},
+ {no:"12027",name:"Shatabdi Express",form:"lhb",dep:"17:30",arr:"22:25",dur:"4h 55m",days:[0,1,3,4,5,6],rake:rk(["ENG","SLR"],[["E",1],["C",10]],["SLR"]),cls:mkCls("MAS-SBC","12027",["EC","CC"])},
+ {no:"16021",name:"Kaveri Express",form:"icf",dep:"21:15",arr:"03:45",dur:"6h 30m",days:null,rake:rk(["ENG","SLR","GEN","GEN"],[["S",9],["B",4],["A",2],["H",1]],["GEN","SLR"]),cls:mkCls("MAS-SBC","16021",["1A","2A","3A","SL"])},
+ {no:"12657",name:"Chennai – Bengaluru Mail",form:"lhb",dep:"22:50",arr:"04:35",dur:"5h 45m",days:null,rake:rk(["ENG","SLR","GEN","GEN"],[["S",8],["B",5],["A",2],["H",1]],["GEN","SLR"]),cls:mkCls("MAS-SBC","12657",["1A","2A","3A","SL"])}],
+"CSMT-PUNE":[
+ {no:"12127",name:"Mumbai – Pune Intercity Express",form:"lhb",dep:"06:40",arr:"10:00",dur:"3h 20m",days:null,rake:rk(["ENG","SLR","GEN"],[["D",11],["C",3]],["GEN","SLR"]),cls:mkCls("CSMT-PUNE","12127",["CC","2S"])},
+ {no:"22225",name:"Vande Bharat Express (to Solapur)",form:"vb",dep:"16:05",arr:"19:10",dur:"3h 05m",days:[0,1,2,4,5,6],rake:VBCC,cls:mkCls("CSMT-PUNE","22225",["EC","CC"])},
+ {no:"12123",name:"Deccan Queen",form:"lhb",dep:"17:10",arr:"20:25",dur:"3h 15m",days:null,rake:rk(["ENG","SLR","GEN"],[["D",11],["C",4]],["GEN","SLR"]),cls:mkCls("CSMT-PUNE","12123",["CC","2S"])},
+ {no:"11009",name:"Sinhagad Express",form:"icf",dep:"17:50",arr:"21:50",dur:"4h 00m",days:null,rake:rk(["ENG","SLR","GEN","GEN"],[["D",10],["C",2]],["GEN","SLR"]),cls:mkCls("CSMT-PUNE","11009",["CC","2S"])}],
+"CLT-CBE":[
+ {no:"22638",name:"West Coast Superfast Express",form:"lhb",dep:"03:05",arr:"07:32",dur:"4h 27m",days:null,rake:rk(["ENG","SLR","GEN","GEN"],[["S",6],["B",4],["A",1],["H",1]],["GEN","SLR"]),cls:mkCls("CLT-CBE","22638",["1A","2A","3A","SL"])},
+ {no:"16160",name:"Mangaluru – Chennai Egmore Express",form:"icf",dep:"10:35",arr:"15:57",dur:"5h 22m",days:null,rake:rk(["ENG","SLR","GEN","GEN"],[["D",1],["S",9],["B",2],["A",1]],["GEN","SLR"]),cls:mkCls("CLT-CBE","16160",["2A","3A","SL","2S"])},
+ {no:"22609",name:"Mangaluru – Coimbatore Intercity Superfast",form:"lhb",dep:"14:20",arr:"18:25",dur:"4h 05m",days:null,rake:rk(["ENG","SLR","GEN","GEN"],[["D",6],["C",2]],["GEN","SLR"]),cls:mkCls("CLT-CBE","22609",["CC","2S"])},
+ {no:"16528",name:"Kannur – Yesvantpur Express",form:"icf",dep:"19:30",arr:"23:17",dur:"3h 47m",days:null,rake:rk(["ENG","SLR","GEN"],[["S",7],["B",3],["A",1],["H",1]],["GEN","SLR"]),cls:mkCls("CLT-CBE","16528",["1A","2A","3A","SL"])}]};
+var ROUTE_DIR={"CLT-CBE":{from:"From Kannur · Mangaluru (north)",to:"Towards Shoranur · Palakkad · Coimbatore",say:"Southbound trains come in from the Kannur end (north) and leave toward Shoranur and Palakkad, then over to Coimbatore."}};
+function mins(hm){var p=hm.split(":");return +p[0]*60+ +p[1];}
+function plusDays(tr){var d=tr.dur.match(/(\d+)h\s*(\d+)m/);return Math.floor((mins(tr.dep)+(+d[1])*60+ +d[2])/1440);}
+function arrEl(tr,cls){var e=el("div",cls||"tl-t",tr.arr),k=plusDays(tr);if(k){var p=el("span","plus","+"+k);p.title="Arrives "+(k===1?"the next day":k+" days later");e.appendChild(p);}return e;}
+/* Stop lists from erail.in train enquiry pages, read 3 Dec 2026: code|name|arr|dep|day|km */
+var SCHED_RAW={
+"12562":"NDLS|New Delhi|-|21:15|1|0;ALJN|Aligarh Jn|22:58|23:00|1|132;CNB|Kanpur Central|02:35|02:40|2|441;PRYJ|Prayagraj Jn|05:15|05:25|2|636;GYN|Gyanpur Road|06:38|06:40|2|700;BSB|Varanasi Jn|08:05|08:15|2|760",
+"22436":"NDLS|New Delhi|-|06:00|1|0;CNB|Kanpur Central|10:08|10:10|1|441;PRYJ|Prayagraj Jn|12:08|12:10|1|636;BSB|Varanasi Jn|14:00|-|1|771",
+"12392":"NDLS|New Delhi|-|13:10|1|0;GZB|Ghaziabad|13:51|13:53|1|26;MB|Moradabad|15:52|15:57|1|167;BE|Bareilly|17:16|17:18|1|258;SPN|Shahjehanpur|18:23|18:25|1|328;LKO|Lucknow|21:20|21:30|1|493;MBLP|Maharaja Bijli Pasi|22:46|22:48|1|582;MFKA|Musafirkhana|23:04|23:05|1|601;SLN|Sultanpur Jn|23:33|23:35|1|632;JOP|Jaunpur City|00:36|00:38|2|718;BSB|Varanasi Jn|02:10|02:20|2|776",
+"22416":"NDLS|New Delhi|-|15:00|1|0;CNB|Kanpur Central|19:08|19:12|1|441;PRYJ|Prayagraj Jn|21:11|21:15|1|636;BSB|Varanasi Jn|23:05|-|1|760",
+"22418":"NDLS|New Delhi|-|18:40|1|0;GZB|Ghaziabad|19:23|19:25|1|26;MB|Moradabad|21:40|21:50|1|167;BE|Bareilly|23:05|23:07|1|258;LKO|Lucknow|03:05|03:15|2|493;MBLP|Maharaja Bijli Pasi|04:31|04:33|2|582;SLN|Sultanpur Jn|05:11|05:13|2|632;JOP|Jaunpur City|06:16|06:18|2|718;BSB|Varanasi Jn|08:25|-|2|776",
+"27422":"NDLS|New Delhi|-|21:40|1|0;GZB|Ghaziabad|22:13|22:15|1|24;ALJN|Aligarh Jn|23:20|23:22|1|129;CNB|Kanpur Central|02:45|02:50|2|439;PRYJ|Prayagraj Jn|05:05|05:10|2|633;BSB|Varanasi Jn|07:10|-|2|758",
+"22638":"MAQ|Mangaluru Central|-|23:45|1|0;KGQ|Kasaragod|00:23|00:25|2|46;KZE|Kanhangad|00:43|00:45|2|69;NLE|Nileshwar|00:54|00:55|2|79;PAY|Payyanur|01:11|01:12|2|98;CAN|Kannur|01:42|01:45|2|132;TLY|Thalassery|02:03|02:05|2|153;BDJ|Vadakara|02:23|02:25|2|175;CLT|Kozhikode|03:00|03:05|2|221;PGI|Parappanangadi|03:29|03:30|2|246;TIR|Tirur|03:43|03:45|2|262;KTU|Kuttippuram|03:59|04:00|2|277;SRR|Shoranur Jn|04:45|04:50|2|307;OTP|Ottappalam|05:18|05:20|2|320;PGT|Palakkad|05:55|06:00|2|351;PTJ|Podanur Jn|07:09|07:10|2|400;CBE|Coimbatore Jn|07:32|07:35|2|406;TUP|Tiruppur|08:13|08:15|2|456;ED|Erode Jn|08:55|09:05|2|506;SGE|Sankaridrug|09:29|09:30|2|527;SA|Salem Jn|10:07|10:10|2|569;BQI|Bommidi|10:49|10:50|2|612;MAP|Morappur|11:09|11:10|2|635;TPT|Tirupattur|11:49|11:50|2|682;JTJ|Jolarpettai|12:18|12:20|2|689;KPD|Katpadi Jn|13:28|13:30|2|773;WJR|Walajah Road|13:48|13:50|2|797;AJJ|Arakkonam|14:18|14:20|2|833;PER|Perambur|15:08|15:10|2|896;MAS|MGR Chennai Central|16:00|-|2|902",
+"16160":"MAQ|Mangaluru Central|-|06:45|1|0;MJS|Manjeshwar|07:04|07:05|1|17;KMQ|Kumbla|07:19|07:20|1|34;KGQ|Kasaragod|07:29|07:30|1|46;KQK|Kotikulam|07:37|07:39|1|56;KZE|Kanhangad|07:53|07:54|1|69;NLE|Nileshwar|08:02|08:03|1|79;CHV|Charvattur|08:09|08:10|1|84;PAY|Payyanur|08:23|08:25|1|98;PAZ|Payangadi|08:34|08:35|1|110;KPQ|Kannapuram|08:44|08:45|1|118;CAN|Kannur|09:02|09:05|1|132;TLY|Thalassery|09:23|09:25|1|153;MAHE|Mahe|09:34|09:35|1|162;BDJ|Vadakara|09:48|09:50|1|175;QLD|Quilandi|10:09|10:10|1|197;CLT|Kozhikode|10:30|10:35|1|221;FK|Ferok|10:54|10:55|1|231;KN|Kadalundi|11:04|11:05|1|236;PGI|Parappanangadi|11:19|11:20|1|246;TA|Tanur|11:29|11:30|1|254;TIR|Tirur|11:38|11:40|1|262;KTU|Kuttippuram|11:59|12:00|1|277;PTB|Pattambi|12:19|12:20|1|296;SRR|Shoranur Jn|12:45|12:50|1|307;OTP|Ottappalam|13:08|13:10|1|320;PGT|Palakkad|13:37|13:40|1|351;PTJ|Podanur Jn|15:44|15:45|1|400;CBE|Coimbatore Jn|15:57|16:00|1|406;CBF|Coimbatore North|16:09|16:10|1|408;PLMD|Pilamedu|16:19|16:20|1|415;TUP|Tiruppur|16:48|16:50|1|456;UKL|Uttukuli|17:09|17:10|1|470;ED|Erode Jn|17:55|18:05|1|506;KMD|Kodumudi|18:34|18:35|1|545;PGR|Pugalur|18:49|18:50|1|557;KRR|Karur|19:38|19:40|1|572;MMH|Mahadanapuram|20:04|20:05|1|597;KLT|Kulitalai|20:24|20:25|1|610;TP|Tiruchchirappalli Fort|21:34|21:36|1|644;TPJ|Tiruchchirappalli Jn|21:55|22:05|1|647;SRGM|Srirangam|22:23|22:25|1|659;ALU|Ariyalur|23:04|23:05|1|717;VRI|Vriddhachalam Jn|23:38|23:40|1|770;VM|Villupuram Jn|00:40|00:45|2|825;TMV|Tindivanam|01:15|01:17|2|862;MLMR|Melmaruvathur|01:38|01:40|2|892;CGL|Chengalpattu Jn|02:08|02:10|2|928;TBM|Tambaram|02:38|02:40|2|959;MBM|Mambalam|02:58|03:00|2|976;MS|Chennai Egmore|03:35|-|2|983",
+"22609":"MAQ|Mangaluru Central|-|11:05|1|0;KGQ|Kasaragod|11:44|11:45|1|46;KZE|Kanhangad|12:04|12:05|1|69;NLE|Nileshwar|12:14|12:15|1|79;PAY|Payyanur|12:29|12:30|1|98;CAN|Kannur|12:57|13:00|1|132;TLY|Thalassery|13:19|13:20|1|153;BDJ|Vadakara|13:39|13:40|1|175;CLT|Kozhikode|14:17|14:20|1|221;PGI|Parappanangadi|14:44|14:45|1|246;TIR|Tirur|14:59|15:00|1|262;SRR|Shoranur Jn|15:47|15:50|1|307;OTP|Ottappalam|16:09|16:10|1|320;PGT|Palakkad|16:42|16:45|1|351;CBE|Coimbatore Jn|18:25|-|1|406",
+"16528":"CAN|Kannur|-|18:05|1|0;TLY|Thalassery|18:24|18:25|1|21;BDJ|Vadakara|18:39|18:40|1|43;QLD|Quilandi|18:59|19:00|1|65;CLT|Kozhikode|19:27|19:30|1|90;PGI|Parappanangadi|19:52|19:53|1|115;TIR|Tirur|20:03|20:05|1|131;KTU|Kuttippuram|20:19|20:20|1|146;SRR|Shoranur Jn|21:00|21:05|1|176;PGT|Palakkad|21:57|22:00|1|220;CBE|Coimbatore Jn|23:17|23:20|1|274;TUP|Tiruppur|00:03|00:05|2|325;ED|Erode Jn|01:00|01:05|2|375;SA|Salem Jn|01:57|02:00|2|438;DPJ|Dharmapuri|03:23|03:25|2|504;HSRA|Hosur|04:53|04:55|2|596;CRLM|Karmelaram|05:24|05:25|2|631;BAND|Banaswadi|06:18|06:20|2|647;YPR|Yesvantpur Jn|08:05|-|2|662"};
+SCHED_RAW["12027"]="MAS|MGR Chennai Central|-|17:30|1|0;KPD|Katpadi Jn|18:58|19:00|1|130;JTJ|Jolarpettai|20:08|20:10|1|214;BNC|Bangalore Cantonment|22:04|22:05|1|358;SBC|KSR Bengaluru|22:25|-|1|362";
+SCHED_RAW["20607"]="MAS|MGR Chennai Central|-|05:50|1|0;KPD|Katpadi Jn|07:13|07:15|1|130;SBC|KSR Bengaluru|10:00|10:05|1|362";
+SCHED_RAW["12007"]="MAS|MGR Chennai Central|-|06:00|1|0;KPD|Katpadi Jn|07:28|07:30|1|130;SBC|KSR Bengaluru|10:30|10:35|1|362";
+SCHED_RAW["16021"]="MAS|MGR Chennai Central|-|21:15|1|0;TRL|Tiruvallur|21:53|21:55|1|42;AJJ|Arakkonam|22:18|22:20|1|69;AVN|Anavardikhanpettai|22:33|22:35|1|81;SHU|Sholinghur|22:43|22:45|1|90;WJR|Walajah Road|22:58|23:00|1|105;KPD|Katpadi Jn|23:23|23:25|1|130;JTJ|Jolarpettai|00:35|00:40|2|214;KPN|Kuppam|01:19|01:20|2|257;BWT|Bangarapet|01:45|01:47|2|292;WFD|Whitefield|02:23|02:24|2|338;KJM|Krishnarajapuram|02:33|02:35|2|348;BNCE|Bangalore East|02:47|02:48|2|355;BNC|Bangalore Cantonment|02:58|03:00|2|358;SBC|KSR Bengaluru|03:45|03:55|2|362";
+SCHED_RAW["12657"]="MAS|MGR Chennai Central|-|22:50|1|0;AJJ|Arakkonam|23:43|23:45|1|69;KPD|Katpadi Jn|00:33|00:35|2|130;JTJ|Jolarpettai|01:53|01:55|2|214;BWT|Bangarapet|02:53|02:55|2|292;BNCE|Bangalore East|03:47|03:48|2|355;BNC|Bangalore Cantonment|03:56|03:57|2|358;SBC|KSR Bengaluru|04:35|-|2|362";
+SCHED_RAW["12123"]="CSMT|Mumbai CSMT|-|17:10|1|0;KJT|Karjat|18:33|18:35|1|100;LNL|Lonavla|19:18|19:20|1|128;SVJR|Shivaji Nagar|20:09|20:10|1|190;PUNE|Pune Jn|20:25|-|1|192";
+SCHED_RAW["12127"]="CSMT|Mumbai CSMT|-|06:40|1|0;DR|Dadar|06:46|06:48|1|9;TNA|Thane|07:08|07:10|1|34;LNL|Lonavla|08:48|08:50|1|128;SVJR|Shivaji Nagar|09:39|09:40|1|190;PUNE|Pune Jn|10:00|-|1|192";
+SCHED_RAW["22225"]="CSMT|Mumbai CSMT|-|16:05|1|0;DR|Dadar|16:15|16:17|1|9;TNA|Thane|16:33|16:35|1|34;KYN|Kalyan Jn|16:48|16:50|1|54;PUNE|Pune Jn|19:10|19:15|1|192";
+SCHED_RAW["11009"]="CSMT|Mumbai CSMT|-|17:50|1|0;DR|Dadar|18:02|18:04|1|8;TNA|Thane|18:28|18:30|1|33;KYN|Kalyan Jn|18:47|18:50|1|53;KJT|Karjat|19:28|19:30|1|99;LNL|Lonavla|20:18|20:20|1|127;CCH|Chinchvad|20:54|20:55|1|175;PMP|Pimpri|20:59|21:00|1|177;KK|Khadki|21:09|21:10|1|185;SVJR|Shivaji Nagar|21:24|21:25|1|189;PUNE|Pune Jn|21:50|-|1|191";
+var SCHED={};for(var sk in SCHED_RAW)SCHED[sk]=SCHED_RAW[sk].split(";").map(function(r){var p=r.split("|");return{code:p[0],name:p[1],arr:p[2],dep:p[3],day:+p[4],km:+p[5]};});
+function halt(s){if(s.arr==="-"||s.dep==="-")return "";var h=mins(s.dep)-mins(s.arr);if(h<0)h+=1440;return h+" min";}
+function segment(tr){var s=SCHED[tr.no];if(!s)return null;var a=-1,b=-1;s.forEach(function(x,i){if(x.code===S.from)a=i;if(x.code===S.to)b=i;});return a>-1&&b>a?{all:s,a:a,b:b}:null;}
+/* availability changes by date: seeded per train, class and day so it's stable */
+function infoOn(tr,c,o){var b=tr.cls[c];if(!b)return null;if(!runsOn(tr,o))return{fare:b.fare,est:b.est,state:"none"};
+  var r=seed(tr.no+c+"d"+o+(tr.gen?"g":"")),near=o<=1?.55:o<=3?.35:.15,x=r(),s=x<near*.6?"wl":x<near?"rac":x<near+.15?"few":"go",i={fare:b.fare,est:b.est,state:s};
+  if(s==="go")i.left=20+Math.floor(r()*150);else if(s==="few")i.left=1+Math.floor(r()*5);else if(s==="rac")i.rac=1+Math.floor(r()*14);else{i.wl=4+Math.floor(r()*50);i.odds=2+Math.floor(r()*8);}return i;}
+function shortState(i){return i.state==="none"?"Not running":i.state==="go"?i.left+" free":i.state==="few"?i.left+" left":i.state==="rac"?"RAC "+i.rac:"WL "+i.wl;}
+function durMin(tr){var d=tr.dur.match(/(\d+)h\s*(\d+)m/);return +d[1]*60+ +d[2];}
+
+var QUOTA=[["GN","General"],["TQ","Tatkal"],["LD","Ladies"],["SS","Lower berth (senior)"],["HP","Divyang"]];
+function isSF(tr){return /^(12|22|20)/.test(tr.no)||/superfast|SF/i.test(tr.name);}
+var GEN_NAMES=["Superfast Express","Intercity Express","Humsafar Express","Garib Rath Express","Sampark Kranti Express"];
+function pad(n){return(n<10?"0":"")+n;}
+var DCACHE={};
+function derivedTrains(from,to){var k=from+"-"+to;if(DCACHE[k])return DCACHE[k];var out=[];
+  for(var rk2 in SEEDED)SEEDED[rk2].forEach(function(tr){var sc=SCHED[tr.no];if(!sc)return;var a=-1,b=-1,ia=-1,ib=-1,pr=rk2.split("-");
+    sc.forEach(function(x,i){if(x.code===from&&x.dep!=="-"&&a<0)a=i;if(a>=0&&i>a&&x.code===to&&x.arr!=="-"&&b<0)b=i;if(x.code===pr[0])ia=i;if(x.code===pr[1])ib=i;});
+    if(a<0||b<0||ia<0||ib<0)return;var A=sc[a],B=sc[b],ratio=(B.km-A.km)/Math.max(1,sc[ib].km-sc[ia].km),dm=(B.day-A.day)*1440+mins(B.arr)-mins(A.dep),fr={};
+    Object.keys(tr.cls).forEach(function(c){fr[c]=Math.max({"2S":30,SL:100,CC:150}[c]||200,Math.round(tr.cls[c].fare*Math.pow(ratio,.85)/5)*5);});FARE[k]=fr;
+    var cl=mkCls(k,tr.no,Object.keys(tr.cls));for(var c in cl)cl[c].est=true;
+    out.push(Object.assign({},tr,{dep:A.dep,arr:B.arr,dur:Math.floor(dm/60)+"h "+pad(dm%60)+"m",days:tr.days?tr.days.map(function(d){return(d+A.day-sc[ia].day+7)%7;}):null,cls:cl,derived:rk2}));});
+  out.sort(function(x,y){return mins(x.dep)-mins(y.dep);});DCACHE[k]=out;return out;}
+function connections(from,to){var res=[],seen={},all=[];for(var r in SEEDED)SEEDED[r].forEach(function(t){if(SCHED[t.no]&&all.indexOf(t)<0)all.push(t);});
+  all.forEach(function(A){var sa=SCHED[A.no],i=-1;sa.forEach(function(x,q){if(x.code===from&&x.dep!=="-"&&i<0)i=q;});if(i<0)return;
+    for(var j=i+1;j<sa.length;j++){var X=sa[j];if(X.arr==="-"||X.code===to)continue;
+      all.forEach(function(B){if(B.no===A.no)return;var sb=SCHED[B.no],kk=-1,m=-1;sb.forEach(function(x,q){if(x.code===X.code&&x.dep!=="-"&&kk<0)kk=q;if(kk>=0&&q>kk&&x.code===to&&x.arr!=="-"&&m<0)m=q;});if(kk<0||m<0)return;
+        var wait=(mins(sb[kk].dep)-mins(X.arr)+1440)%1440;if(wait<30||wait>480)return;var leg1=(X.day-sa[i].day)*1440+mins(X.arr)-mins(sa[i].dep),leg2=(sb[m].day-sb[kk].day)*1440+mins(sb[m].arr)-mins(sb[kk].dep),key=A.no+X.code+B.no;
+        if(seen[key])return;seen[key]=1;res.push({A:A,B:B,a:sa[i],x:X,xd:sb[kk],b:sb[m],wait:wait,total:leg1+wait+leg2});});}});
+  res.sort(function(p,q){return p.total-q.total||p.wait-q.wait;});return res.slice(0,3);}
+var CITY=[["NDLS","DLI","NZM"],["CSMT","MMCT"]];
+function hm(m){m=Math.round(m);return m<60?m+" min":m<2880?Math.floor(m/60)+"h "+pad(m%60)+"m":Math.floor(m/1440)+" days "+Math.floor(m%1440/60)+"h";}
+function routeHelp(box,all){var k=S.from+"-"+S.to,w=el("div","panel routehelp"),any=false;
+  if(!CHECKED[k]&&!(all[0]&&all[0].derived)){var cx=connections(S.from,S.to);if(cx.length){any=true;w.appendChild(el("h3",null,"No checked direct train. Change trains:"));
+    cx.forEach(function(c){var p=el("p");p.appendChild(el("b",null,c.A.no+" "+c.A.name));p.appendChild(document.createTextNode(": "+c.a.name+" "+c.a.dep+" → "+c.x.name+" "+c.x.arr+". Wait "+hm(c.wait)+". "));p.appendChild(el("b",null,c.B.no+" "+c.B.name));p.appendChild(document.createTextNode(": "+c.xd.dep+" → "+c.b.name+" "+c.b.arr+". Total "+hm(c.total)+"."));
+      if(ST.some(function(q){return q[0]===c.x.code;})){var bb=el("button","linkish","Book the first leg");bb.type="button";bb.addEventListener("click",function(){S.to=c.x.code;paintBoard("to");paintTrains();say("Showing trains to "+c.x.name+".");});p.appendChild(document.createTextNode(" "));p.appendChild(bb);}w.appendChild(p);});
+    w.appendChild(el("p","qnote","Built from real stop lists. Each leg needs its own ticket; check both run on your date."));}}
+  var alt=[];CITY.forEach(function(g){[["from",S.from],["to",S.to]].forEach(function(e){if(g.indexOf(e[1])<0)return;g.forEach(function(c){if(c!==e[1])alt.push([e[0],c]);});});});
+  if(alt.length){any=true;var p2=el("p",null,"Same city, other stations: ");alt.forEach(function(a){var b=el("button","chip sm",(a[0]==="from"?"From ":"To ")+byCode(a[1])[1]);b.type="button";b.addEventListener("click",function(){S[a[0]]=a[1];paintBoard(a[0]);paintTrains();say("Now "+(a[0]==="from"?"from ":"to ")+byCode(a[1])[1]+".");});p2.appendChild(b);p2.appendChild(document.createTextNode(" "));});w.appendChild(p2);}
+  if(any)box.appendChild(w);}
+function trainsFor(from,to){
+  var k=from+"-"+to;if(SEEDED[k])return SEEDED[k];var dv=derivedTrains(from,to);if(dv.length)return dv;
+  var r=seed(k),out=[],i,j;
+  for(i=0;i<3;i++){
+    var dh=5+Math.floor(r()*17),dm=[0,10,15,25,40,50][Math.floor(r()*6)],len=8+Math.floor(r()*14),lm=[0,15,30,45][Math.floor(r()*4)];
+    var sl=400+Math.floor(r()*18)*25;
+    var mk=function(base){var s=["go","wl","few","rac"][Math.floor(r()*4)],o={fare:base,state:s};
+      if(s==="go")o.left=40+Math.floor(r()*180);else if(s==="few")o.left=1+Math.floor(r()*5);else if(s==="rac")o.rac=1+Math.floor(r()*18);else{o.wl=4+Math.floor(r()*60);o.odds=2+Math.floor(r()*8);}return o;};
+    var c={SL:mk(sl),"3A":mk(Math.round(sl*2.6/5)*5),"2A":mk(Math.round(sl*3.7/5)*5)};
+    if(!["SL","3A","2A"].some(function(q){return c[q].state==="go"||c[q].state==="few";}))c["3A"]={fare:Math.round(sl*2.6/5)*5,state:"go",left:30+Math.floor(r()*120)};
+    var nC=5+Math.floor(r()*5),nB=2+Math.floor(r()*3),rake=["ENG","SLR","GEN","GEN"];
+    for(j=1;j<=nC;j++)rake.push("S"+j);for(j=1;j<=nB;j++)rake.push("B"+j);rake.push("A1");rake.push("SLR");
+    var am=dh*60+dm+len*60+lm;out.push({gen:true,form:r()<.5?"icf":"lhb",no:String(10000+Math.floor(r()*9000)),name:byCode(to)[1].split(" ")[0]+" "+GEN_NAMES[Math.floor(r()*GEN_NAMES.length)],dep:pad(dh)+":"+pad(dm),arr:pad(Math.floor(am/60)%24)+":"+pad(am%60),dur:len+"h "+pad(lm)+"m",runs:r()>.35?"Runs daily":"Runs Mon, Wed, Sat",rake:rake,cls:c});
+  }
+  return out;
+}
+function coachesOf(tr,cls){var pre=CLS[cls].pre;var o=tr.rake.filter(function(c){return c.charAt(0)===pre&&/^[A-Z]\d+$/.test(c);});return o.length?o:[pre+"1"];}
+var T8={1:"LB",2:"MB",3:"UB",4:"LB",5:"MB",6:"UB",7:"SL",0:"SU"},T6={1:"LB",2:"UB",3:"LB",4:"UB",5:"SL",0:"SU"},T4={1:"LB",2:"UB",3:"LB",0:"UB"},SEATS={5:["W","M","A","A","W"],4:["W","A","A","W"],6:["W","M","A","A","M","W"]};
+function berthType(n,cls){var c=CLS[cls],p=c.per;if(c.seat)return SEATS[p][(n-1)%p];return p===8?T8[n%8]:p===6?T6[n%6]:T4[n%4];}
+function bayOf(n,cls){return Math.ceil(n/CLS[cls].per);}
+function U(cls){return CLS[cls].seat?"seat":"berth";}
+function Uc(cls){return CLS[cls].seat?"Seat":"Berth";}
+function grpWord(cls){return CLS[cls].seat?"row":cls==="1A"?"cabin":"bay";}
+var TYPE_NAME={LB:"Lower berth",MB:"Middle berth",UB:"Upper berth",SL:"Side lower",SU:"Side upper",W:"Window seat",M:"Middle seat",A:"Aisle seat"};
+var TYPE_BODY={
+ LB:"Easiest berth to get into, and you can sit up with your back to the wall. The trade: it is the bay's sofa until the middle berth goes up, so the two people above you sit here all evening.",
+ MB:"The berth nobody asks for. It stays folded until night, so until then you sit on the lower berth with everyone else, and once it is up the person below loses their headroom.",
+ UB:"Yours from the moment you board. Climb up and sleep at two in the afternoon and nobody can ask you to move. No window, and the ladder in the dark.",
+ SL:"Shorter than every other berth, so anyone much over five foot eight sleeps folded. You get the side window, the little table, and the whole coach walking past your feet.",
+ SU:"The most private berth on the train and the one with the least headroom. You cannot sit up straight, and nobody will ever disturb you.",
+ W:"The view, a wall to lean on, and the power socket under the window. You'll ask your neighbours to let you out.",
+ M:"Squeezed between two others with no wall and no aisle. Take it only to sit with the people either side of you.",
+ A:"Stretch a leg into the aisle and get up whenever you like. The food trolley and everyone walking to the toilet brush past you."};
+var TYPE_BODY_1A={LB:"A full-length lower berth inside a cabin with a lockable door. By day it's the cabin's sofa; at night it's yours alone.",UB:"Upper berth in a closed cabin. More private than any lower berth elsewhere on the train, with the cabin's reading light at your head."};
+function berthFacts(n,cls,nb){
+  var c=CLS[cls],t=berthType(n,cls),g=bayOf(n,cls),o=[],w=grpWord(cls);
+  if(g===1||g===nb)o.push(["!","This "+w+" is next to the toilets and the end door. Footsteps"+(c.seat?" all journey":" all night")+", and the door bangs."]);
+  else if(g===2||g===nb-1)o.push(["~","One "+w+" in from the door. Quieter than the end, still a short walk to the washroom."]);
+  else o.push(["✓","Middle of the coach. The quietest "+w+"s, and the longest walk to the toilet."]);
+  if(c.seat){o.push(["⌁",t==="W"?"Charging point under the window, right by your knee.":"Charging point at the window seat; ask to share."]);
+    o.push(["▭",cls==="EC"?"Executive class: wider seat, more legroom, two each side of the aisle.":cls==="CC"?"Reclining seat with a fold-down tray, three on one side and two on the other.":"Fixed upright seat; reserved, but no recline."]);
+    if(cls!=="2S")o.push(["✓","Meals are served at your seat on most chair-car trains; the trolley comes down the aisle."]);return o;}
+  if(cls==="1A"){o.push(["✓","Your cabin has a door that locks from inside, its own reading lights and a coat hook."]);o.push(["▭",t==="UB"?"No window of your own; the cabin window is below you.":"The cabin window is beside you, and the little table folds out from under it."]);return o;}
+  o.push(["⌁",t==="SL"||t==="SU"?"The bay's charging points are right here at the side berths.":"Charging points are at the side berths across the aisle, a step away."]);
+  o.push(["▭",t==="UB"||t==="SU"?"No window of your own. The bay window is below you.":t==="SL"?"Side window right beside your head, with the fold-down table under it.":"Shares the big bay window. Best view in the coach in the morning."]);
+  if(CLS[cls].per===6)o.push(["✓","Two-tier bay: no middle berth folding down over you, and a curtain across the bay."]);
+  if(cls==="3E")o.push(["~","3-economy packs a few more berths in than AC 3-tier, so the aisle and berths are a little narrower."]);
+  return o;
+}
+function occupancy(tr,cls,coach,off){
+  var info=infoOn(tr,cls,off),c=CLS[cls],total=c.berths,r=seed(tr.no+cls+coach+off);
+  var fill=info.state==="few"?.93:.52+r()*.16,map={},n,free=0;
+  for(n=1;n<=total;n++){var t=berthType(n,cls);if(r()<fill){map[n]="taken";continue;}if(!c.seat&&cls!=="1A"&&t==="LB"&&r()<.42){map[n]="held";continue;}map[n]="free";free++;}
+  if(free<6){for(n=1;n<=total&&free<6;n++)if(map[n]!=="free"){map[n]="free";free++;}}
+  return map;
+}
+
+/* ================= 3D ================= */
+var noop=function(){};
+var G=(window.BerthScene&&BerthScene({seed:seed,CLS:CLS,berthType:berthType,TYPE_NAME:TYPE_NAME,S:S}))||{ok:false,setFree:noop,setRake:noop,highlight:noop,mode:noop,enterCoach:noop,exitCoach:noop,select:noop,level:noop,setView:noop,overview:noop,ticket:noop,replay:noop,setBoard:noop,setStation:noop,setPicked:noop,depart:noop,stopDepart:noop,setTime:noop,setRain:noop,walk:noop,vestibule:noop,setDir:noop,onPick:null,ready:function(cb){cb();},start:noop};
+if(!G.ok)document.body.classList.add("nogl");
+
+/* ================= UI ================= */
+function paintBoard(w){var s=byCode(w==="from"?S.from:S.to);$("#hi-"+w).textContent=s[2];$("#in-"+w).value=s[1];$("#code-"+w).textContent=s[0];$("#elev-"+w).textContent=s[3]+" m above sea level";if(w==="from"){G.setBoard(s);G.setStation(s);}}
+function wireStation(w){
+  var input=$("#in-"+w),list=$("#list-"+w),cur=-1,hits=[];
+  function close(){list.hidden=true;cur=-1;input.setAttribute("aria-expanded","false");}
+  function choose(st){var other=w==="from"?S.to:S.from;if(st[0]===other)return;if(w==="from")S.from=st[0];else S.to=st[0];paintBoard(w);close();if(w==="to"){G.setBoard(st);G.setStation(st);say("Showing "+st[1]+", where you get off. Find trains takes you back to "+byCode(S.from)[1]+".");}G.mode("station");}
+  function open(){var q=input.value.trim().toLowerCase(),other=w==="from"?S.to:S.from;
+    hits=ST.filter(function(s){return s[0]!==other&&(!q||s[1].toLowerCase().indexOf(q)>-1||(s[5]&&s[5].indexOf(q)>-1)||s[0].toLowerCase().indexOf(q)>-1||s[2].indexOf(q)>-1);}).slice(0,40);
+    list.textContent="";hits.forEach(function(s){var b=el("button");b.type="button";b.setAttribute("role","option");b.appendChild(el("span","s-en",s[1]));b.appendChild(el("span","s-hi",s[2]));b.appendChild(el("span","s-code",s[0]));
+      b.addEventListener("mousedown",function(e){e.preventDefault();choose(s);});list.appendChild(b);});
+    list.hidden=!hits.length;input.setAttribute("aria-expanded",hits.length?"true":"false");}
+  function mark(){var k=list.children;for(var i=0;i<k.length;i++)k[i].setAttribute("aria-selected",i===cur?"true":"false");if(k[cur])k[cur].scrollIntoView({block:"nearest"});}
+  input.setAttribute("role","combobox");input.setAttribute("aria-controls","list-"+w);input.setAttribute("aria-expanded","false");
+  input.addEventListener("focus",function(){input.select();open();});input.addEventListener("input",open);
+  input.addEventListener("blur",function(){setTimeout(function(){close();paintBoard(w);},120);});
+  input.addEventListener("keydown",function(e){if(list.hidden&&(e.key==="ArrowDown"||e.key==="ArrowUp")){open();return;}
+    if(e.key==="ArrowDown"){e.preventDefault();cur=Math.min(cur+1,hits.length-1);mark();}else if(e.key==="ArrowUp"){e.preventDefault();cur=Math.max(cur-1,0);mark();}
+    else if(e.key==="Enter"){if(hits[cur]){e.preventDefault();choose(hits[cur]);}}else if(e.key==="Escape"){close();paintBoard(w);}});
+}
+function paintDates(){var box=$("#dates");box.textContent="";for(var i=0;i<8;i++)(function(o){var d=dateFor(o),b=el("button","date");b.type="button";b.setAttribute("aria-label",longDate(o));b.setAttribute("aria-pressed",o===S.dayOffset?"true":"false");
+  b.appendChild(el("span","dow",o===0?"Today":o===1?"Tomorrow":DOW[d.getDay()]));b.appendChild(el("span","dd",String(d.getDate())));b.appendChild(el("span","dow",MON[d.getMonth()]));
+  b.addEventListener("click",function(){S.dayOffset=o;paintDates();paintQuota();});box.appendChild(b);})(i);}
+
+var SCREENS={search:"#s-search",trains:"#s-trains",berth:"#s-berth",pax:"#s-pax",pay:"#s-pay",ticket:"#s-ticket"},STEP={search:1,trains:2,berth:3,pax:4,pay:5,ticket:6},cur="";
+function freeRect(){var w=innerWidth,h=innerHeight,f={l:0,t:$(".top").getBoundingClientRect().bottom,r:w,b:h},live=$(".screen[data-live]");
+  if(live)Array.prototype.forEach.call(live.querySelectorAll(".dock"),function(p){var r=p.getBoundingClientRect();if(!r.width)return;
+    if(r.top>h*.3&&r.width>w*.7)f.b=Math.min(f.b,r.top);else if(r.left>w*.35)f.r=Math.min(f.r,r.left-8);else if(r.right<w*.65)f.l=Math.max(f.l,r.right+8);});
+  return f;}
+function refit(){G.setFree(freeRect());}
+var ro=window.ResizeObserver?new ResizeObserver(refit):null;
+if(ro)Array.prototype.forEach.call(document.querySelectorAll(".dock"),function(d){ro.observe(d);});
+addEventListener("resize",refit);
+function show(name){
+  if(name!=="berth"&&S.departing){S.departing=false;G.stopDepart();}
+  for(var k in SCREENS)$(SCREENS[k]).removeAttribute("data-live");$(SCREENS[name]).setAttribute("data-live","");
+  var items=$("#steps").children;for(var i=0;i<items.length;i++)items[i].setAttribute("data-on",i+1===STEP[name]?"now":i+1<STEP[name]?"done":"next");
+  var dock=$(SCREENS[name]+" .dock");if(dock)dock.scrollTop=0;
+  refit();
+  if(cur){var h=$(SCREENS[name]).querySelector("h1,h2");if(h){h.setAttribute("tabindex","-1");h.focus({preventScroll:true});}}
+  cur=name;
+}
+function stateLine(i){if(i.state==="go")return["go",i.left+" free"];if(i.state==="few")return["few",i.left+(i.left===1?" left":" left")];if(i.state==="rac")return["few","RAC "+i.rac];return["wl","WL "+i.wl+" · "+i.odds+"/10 cleared"];}
+function runsOn(tr,o){return !tr.days||tr.days.indexOf(dateFor(o).getDay())>-1;}
+function runsText(tr){if(tr.gen)return tr.runs;if(!tr.days)return "Runs daily";if(tr.days.length===6){for(var d=0;d<7;d++)if(tr.days.indexOf(d)<0)return "Daily except "+DOW[d];}return "Runs "+tr.days.map(function(d){return DOW[d];}).join(", ");}
+function formText(tr){return tr.form==="vb"?"Vande Bharat chair-car trainset, no separate engine":tr.form==="vbs"?"Vande Bharat sleeper trainset, no separate engine":(tr.form==="icf"?"Drawn with ICF blue coaches":"Drawn with LHB coaches")+(tr.gen?"":" · coach type not confirmed");}
+function nextRun(tr,o){for(var i=1;i<8;i++)if(runsOn(tr,o+i))return o+i;return o;}
+function tatkalFee(cls,base){var c=CLS[cls];if(!c.tq)return 0;var v=Math.round(base*(c.tqPct||.3));return Math.max(c.tq[0],Math.min(c.tq[1],v));}
+function maxPax(){return S.quota==="TQ"?4:S.quota==="SS"?2:6;}
+function schedTable(tr,seg){var w=el("div","sched"),tb=el("table"),h=el("tr");["Station","Arr","Dep","Halt","Day","km"].forEach(function(x){h.appendChild(el("th",null,x));});tb.appendChild(h);
+  seg.all.forEach(function(x,i){if(i>seg.b)return;var r=el("tr",i===seg.a||i===seg.b?"mine":i<seg.a?"before":"");var n=el("td");n.appendChild(el("b",null,x.code+" "));n.appendChild(document.createTextNode(x.name+(i===seg.a?" · you board":i===seg.b?" · you get off":"")));r.appendChild(n);
+    [x.arr==="-"?"Starts":x.arr,x.dep==="-"?"Ends":x.dep,halt(x),String(x.day),String(x.km)].forEach(function(v){r.appendChild(el("td",null,v));});tb.appendChild(r);});
+  w.appendChild(tb);w.appendChild(el("p","qnote","From erail.in, read 3 Dec 2026. Stops before yours are greyed; the list ends where you get off."));return w;}
+$("#t-sort").addEventListener("change",function(e){S.sort=e.target.value;paintTrains();});
+$("#t-cls").addEventListener("change",function(e){S.fCls=e.target.value;paintTrains();});
+var KER=["CLT","TVC","ERS","CBE"];function rainSync(){var k=KER.indexOf(S.from)>=0,mon=[5,6,7,8].indexOf(dateFor(S.dayOffset).getMonth())>=0,on=k&&(S.rain!=null?S.rain:mon),b=$("#t-rain");b.hidden=!k;b.setAttribute("aria-pressed",on?"true":"false");b.textContent=on?"Monsoon rain: on":"Monsoon rain: off";G.setRain(on);}
+$("#t-rain").addEventListener("click",function(){S.rain=$("#t-rain").getAttribute("aria-pressed")!=="true";rainSync();say(S.rain?"Rain on: wet platform, drops on the windows.":"Rain off.");});
+$("#t-avail").addEventListener("change",function(e){S.fAvail=e.target.checked;paintTrains();});
+function paintTrains(){
+  var f=byCode(S.from),t=byCode(S.to),all=trainsFor(S.from,S.to),key=S.from+"-"+S.to;
+  rainSync();var cs=$("#t-cls"),have={};all.forEach(function(x){for(var k in x.cls)have[k]=1;});cs.textContent="";cs.appendChild(el("option",null,"Any class"));cs.lastChild.value="";ORDER.forEach(function(k){if(have[k]){var o=el("option",null,CLS[k].name);o.value=k;cs.appendChild(o);}});if(!have[S.fCls])S.fCls="";cs.value=S.fCls;$("#t-sort").value=S.sort;$("#t-avail").checked=S.fAvail;
+  var okCls=function(tr,c){var i=infoOn(tr,c,S.dayOffset);return i&&(i.state==="go"||i.state==="few")&&!(i.state==="few"&&i.left<S.n);};
+  var list=all.filter(function(tr){if(S.fCls&&!tr.cls[S.fCls])return false;if(S.fAvail){var cl=S.fCls?[S.fCls]:Object.keys(tr.cls);if(!cl.some(function(c){return okCls(tr,c);}))return false;}return true;});
+  var minFare=function(tr){var cl=S.fCls?[S.fCls]:Object.keys(tr.cls);return Math.min.apply(null,cl.map(function(c){return tr.cls[c].fare;}));};
+  list.sort(function(a,b){return S.sort==="arr"?(mins(a.arr)+plusDays(a)*1440)-(mins(b.arr)+plusDays(b)*1440):S.sort==="dur"?durMin(a)-durMin(b):S.sort==="fare"?minFare(a)-minFare(b):mins(a.dep)-mins(b.dep);});
+  $("#t-count").textContent=list.length+" of "+all.length+" trains"+(list.length<all.length?" match your filters":"")+".";
+  var rl=$("#trains-route");rl.textContent="";rl.appendChild(el("b",null,f[1]));rl.appendChild(document.createTextNode(" to "));rl.appendChild(el("b",null,t[1]));rl.appendChild(document.createTextNode(", "+longDate(S.dayOffset)+" · "+S.n+(S.n===1?" passenger":" passengers")));
+  var box=$("#train-list");box.textContent="";
+  list.forEach(function(tr){
+    var on=runsOn(tr,S.dayOffset),seg=segment(tr),card=el("div","train"+(on?"":" off")),top=el("div","t-top");top.appendChild(el("div","t-id","Train "+tr.no+" · "+runsText(tr)));top.appendChild(el("div","t-name",tr.name));
+    if(tr.gen)top.querySelector(".t-name").appendChild(el("span","badge","Sample train"));
+    top.appendChild(el("div","t-meta",formText(tr)));
+    var tl=el("div","tl"),a=el("div");a.appendChild(el("div","tl-t",tr.dep));a.appendChild(el("div","tl-p",f[0]));var m=el("div","tl-mid");m.appendChild(el("span",null,tr.dur));
+    var b=el("div","r");b.appendChild(arrEl(tr));b.appendChild(el("div","tl-p",t[0]));tl.appendChild(a);tl.appendChild(m);tl.appendChild(b);top.appendChild(tl);card.appendChild(top);
+    if(seg){var stops=seg.b-seg.a-1,sb=el("button","linkish sched-btn",(stops?stops+" stop"+(stops>1?"s":"")+" on the way":"Non-stop")+" · full schedule");sb.type="button";sb.setAttribute("aria-expanded","false");
+      var sc=schedTable(tr,seg);sc.hidden=true;sb.addEventListener("click",function(){sc.hidden=!sc.hidden;sb.setAttribute("aria-expanded",sc.hidden?"false":"true");});card.appendChild(sb);card.appendChild(sc);}
+    if(!on){var nr=nextRun(tr,S.dayOffset),nb=el("div","t-off");nb.appendChild(document.createTextNode("Doesn't run on "+DOW[dateFor(S.dayOffset).getDay()]+". "));
+      if(nr<8){var jb=el("button","linkish","Next: "+longDate(nr));jb.type="button";jb.addEventListener("click",function(){S.dayOffset=nr;paintDates();paintQuota();paintTrains();});nb.appendChild(jb);}card.appendChild(nb);}
+    var fares=el("div","fares");
+    ORDER.forEach(function(c){if(S.fCls&&c!==S.fCls)return;var info=infoOn(tr,c,S.dayOffset);if(!info)return;var sl=info.state==="none"?["wl","Not running"]:stateLine(info),btn=el("button","fare");btn.type="button";
+      var noTq=S.quota==="TQ"&&!CLS[c].tq,noLd=S.quota==="LD"&&c!=="SL",short=info.state==="few"&&info.left<S.n,dis=!on||noTq||noLd||short;
+      btn.appendChild(el("div","f-cls",CLS[c].name));var pr=el("div","f-price",money(info.fare));if(info.est)pr.appendChild(el("small",null," est."));btn.appendChild(pr);
+      var st=el("div","f-state "+(dis?"wl":sl[0]));st.appendChild(el("i","dot"));st.appendChild(el("span",null,!on?"Not running":noTq?"No Tatkal":noLd?"No Ladies quota":short?"Only "+info.left+" left for "+S.n:sl[1]));btn.appendChild(st);
+      if(!dis&&info.state==="wl"){var od=el("div","odds "+(info.odds>=8?"":info.odds>=5?"mid":"low")),fi=el("i");fi.style.width=info.odds*10+"%";od.appendChild(fi);btn.appendChild(od);}
+      btn.setAttribute("aria-label",CLS[c].name+", "+money(info.fare)+(info.est?" estimated":"")+", "+st.textContent);if(dis)btn.disabled=true;
+      var hl=function(){G.setRake(tr.rake,meta(tr));G.highlight(c,function(){return money(info.fare);},info.state==="wl"?"wl":"");};
+      btn.addEventListener("mouseenter",hl);btn.addEventListener("focus",hl);
+      btn.addEventListener("click",function(){S.train=tr;S.cls=c;S.coach=null;S.berth=null;S.picks=[];S.viewing=false;S.level="all";show("berth");paintBerthScreen();});
+      fares.appendChild(btn);});
+    fares.addEventListener("mouseleave",function(){G.highlight(null);});
+    card.addEventListener("mouseenter",function(){G.setRake(tr.rake,meta(tr));});
+    card.appendChild(fares);box.appendChild(card);
+  });
+  var note=$("#trains-note");
+  if(CHECKED[key]){var days=Math.floor((Date.now()-Date.parse(CHECKED[key]+"T00:00:00+05:30"))/864e5),d=new Date(CHECKED[key]);
+    note.textContent="Timings, running days and classes checked against erail.in on "+d.getDate()+" "+MON[d.getMonth()]+" "+d.getFullYear()+(days>0?" ("+days+(days===1?" day":" days")+" ago)":"")+". Fares are erail's estimate for this route. Seat availability here is illustrative: live availability only exists in the railway's own system."+(days>30?" This check is over a month old, so timings may have changed: confirm before you travel.":"");
+    note.className="small"+(days>30?" stale":"");}
+  else if(all[0]&&all[0].derived){note.textContent="Real trains from routes checked against erail.in on 3 Dec 2026 that stop at both stations. Fares are estimated from distance; seat availability is illustrative.";note.className="small";}
+  else{note.textContent="No checked timetable for this route in the concept, so these are sample trains, not real ones.";note.className="small";}
+  if(S.quota!=="GN")note.textContent+=" Quota: "+QUOTA.filter(function(q){return q[0]===S.quota;})[0][1]+(S.quota==="TQ"?"; fares shown are before the Tatkal charge.":".");
+  routeHelp(box,all);
+  if(!list.length){var em=el("p","t-off","No train matches. ");var cl=el("button","linkish","Clear filters");cl.type="button";cl.addEventListener("click",function(){S.fCls="";S.fAvail=false;paintTrains();});em.appendChild(cl);box.appendChild(em);}
+  var first=list.filter(function(x){return runsOn(x,S.dayOffset);})[0]||list[0]||all[0];
+  G.setRake(first.rake,meta(first));G.highlight(null);var rd=ROUTE_DIR[key];G.setDir(f,t,rd);$("#trains-dir").textContent=rd?"Platform 1. "+rd.say:"Platform 1. Each train pulls in from the left, front first, and leaves toward "+t[1]+".";
+}
+function setView(v){if(v==="pov"&&!S.berth)return;if(v!=="pov"&&S.departing){S.departing=false;G.stopDepart();}S.view=v;if(v==="vest"){G.vestibule();say("Standing by the door: toilets on both sides, washbasin ahead, doors out at the end.");}else G.setView(v,S.berth);paintChips();paintDetail();}
+function paintChips(){
+  var box=$("#chips");box.textContent="";if(!S.train||cur!=="berth"&&!$("#s-berth").hasAttribute("data-live"))return;var st=infoOn(S.train,S.cls,S.dayOffset).state;if(st==="wl"||st==="rac"||st==="none")return;
+  var u=U(S.cls);
+  [["cut","Inside the coach"],["plat","From the platform"],["pov",CLS[S.cls].seat?"Seat view":"Seat view"],["vest","Door and toilet"]].forEach(function(o){var b=el("button","chip",o[1]);b.type="button";b.setAttribute("aria-pressed",S.view===o[0]?"true":"false");
+    if(o[0]==="pov"&&!S.berth){b.disabled=true;b.title="Pick a "+u+" first";}b.addEventListener("click",function(){setView(o[0]);});box.appendChild(b);});
+  if(S.view==="pov"&&G.ok){box.appendChild(el("span","sep",""));var dp=el("button","chip sm",S.departing?"Back to the platform":"Depart and watch from the window");dp.type="button";dp.addEventListener("click",function(){S.departing=!S.departing;if(S.departing){G.depart();say("The train is pulling out. Drag to look out of the window.");}else{G.stopDepart();say("Back at the platform.");}paintChips();});box.appendChild(dp);}
+  if(S.view==="cut"){box.appendChild(el("span","sep",""));var c=CLS[S.cls],opts=c.seat?[]:[["all","All levels"],["L","Lower"]].concat(c.per===8?[["M","Middle"]]:[]).concat([["U","Upper"]]).concat(c.per===4?[]:[["S","Side"]]);
+    opts.forEach(function(o){var b=el("button","chip sm",o[1]);b.type="button";b.setAttribute("aria-pressed",S.level===o[0]?"true":"false");b.addEventListener("click",function(){G.level(o[0]);paintChips();});box.appendChild(b);});
+    var ov=el("button","chip sm","Whole coach");ov.type="button";ov.addEventListener("click",function(){G.overview();});box.appendChild(ov);}
+  var hint=S.view==="vest"?"The end of coach "+S.coach+": Western and Indian toilets either side, a washbasin, and the doors. Drag to look around.":S.view==="pov"?"You're sitting in "+u+" "+S.berth+". Drag to look around, scroll to zoom, click another free "+u+" to move.":S.view==="plat"?"Coach "+S.coach+" as you'd see it standing on platform 1. Drag to walk along it.":"Roof and wall lifted off. Point at a "+u+" to light it up, click to choose it"+(S.n>1?" (pick "+S.n+")":"")+".";
+  box.appendChild(el("p","hint",hint));
+}
+function paintBerthScreen(){
+  var tr=S.train,cls=S.cls,info=infoOn(tr,cls,S.dayOffset),rl=$("#berth-route");
+  rl.textContent="Train "+tr.no+" ";rl.appendChild(el("b",null,tr.name));rl.appendChild(document.createTextNode(", "+CLS[cls].name+", "+longDate(S.dayOffset)+", departs "+tr.dep));
+  $("#h-berth").textContent=S.n>1?"Choose "+S.n+" "+U(cls)+"s":"Choose your "+U(cls);
+  var body=$("#berth-body");body.textContent="";G.setRake(tr.rake,meta(tr));body.appendChild(dayStrip(tr,cls));
+  if(info.state==="none"){var np=el("div","panel");np.appendChild(el("h3",null,"This train doesn't run on "+longDate(S.dayOffset)));np.appendChild(el("p",null,"Pick one of the dates above that it does run on."));body.appendChild(np);paintChips();G.mode("trains");refit();return;}
+  if(info.state==="wl"){body.appendChild(waitPanel(info));paintChips();G.mode("trains");G.highlight(cls,function(){return"WL "+info.wl;},"wl");refit();return;}
+  if(info.state==="rac"){body.appendChild(racPanel(info));paintChips();G.mode("trains");G.highlight(cls,function(){return"RAC";});refit();return;}
+  var coaches=coachesOf(tr,cls);if(!S.coach)S.coach=coaches[0];
+  var tabs=el("div","ctabs");tabs.setAttribute("role","group");tabs.setAttribute("aria-label","Coaches in this class");
+  coaches.forEach(function(c){var map=occupancy(tr,cls,c,S.dayOffset),free=0;for(var n in map)if(map[n]==="free")free++;
+    var b=el("button","ctab");b.type="button";b.setAttribute("aria-pressed",c===S.coach?"true":"false");b.appendChild(document.createTextNode(c));b.appendChild(el("small",null,free+" free"));
+    b.addEventListener("click",function(){if(S.picks.length)say("Picks cleared: all of a booking's "+U(cls)+"s are in one coach here.");S.coach=c;S.berth=null;S.picks=[];S.viewing=false;paintBerthScreen();});tabs.appendChild(b);});
+  body.appendChild(tabs);
+  var det=el("div","detail");det.id="detail";body.appendChild(det);
+  body.appendChild(CLS[cls].seat?seatPlan():coachPlan());
+  paintDetail();paintChips();
+  if(S.view==="pov"&&!S.berth)S.view="cut";G.enterCoach(S.coach,cls,occupancy(tr,cls,S.coach,S.dayOffset),S.view==="vest"?"cut":S.view);if(S.view==="vest")G.vestibule();G.setPicked(S.picks);refit();
+}
+function dayStrip(tr,cls){var w=el("div","days7"),best=null;w.appendChild(el("div","plan-h",CLS[cls].name+" on the next 8 days"));var row=el("div","d7");
+  for(var o=0;o<8;o++)(function(o){var i=infoOn(tr,cls,o),d=dateFor(o),b=el("button","d7b "+i.state);b.type="button";b.setAttribute("aria-pressed",o===S.dayOffset?"true":"false");
+    b.appendChild(el("span",null,(o===0?"Today":DOW[d.getDay()])+" "+d.getDate()));b.appendChild(el("b",null,shortState(i)));b.setAttribute("aria-label",longDate(o)+": "+shortState(i));
+    if(i.state==="none")b.disabled=true;if((i.state==="go")&&(best===null||i.left>best.left))best={o:o,left:i.left};
+    b.addEventListener("click",function(){S.dayOffset=o;S.coach=null;S.berth=null;S.picks=[];paintDates();paintQuota();paintBerthScreen();say("Switched to "+longDate(o)+".");});row.appendChild(b);})(o);
+  w.appendChild(row);var cur=infoOn(tr,cls,S.dayOffset);if(best&&best.o!==S.dayOffset&&cur.state!=="go")w.appendChild(el("p","qnote","Best nearby: "+longDate(best.o)+", "+best.left+" free. Availability by date is illustrative."));
+  else w.appendChild(el("p","qnote","Availability by date is illustrative."));return w;}
+function legend(wrap){var lg=el("div","legend");[["free","Available"],["off","Taken or held"],["hov","Pointing at"],["pick","Yours"]].forEach(function(p){var s=el("span");s.appendChild(el("i","sw "+p[0]));s.appendChild(el("span",null,p[1]));lg.appendChild(s);});wrap.appendChild(lg);}
+function coachPlan(){
+  var cls=S.cls,per=CLS[cls].per,total=CLS[cls].berths,nb=Math.ceil(total/per),map=occupancy(S.train,cls,S.coach,S.dayOffset);
+  var wrap=el("div","plan");wrap.appendChild(el("div","plan-h","Coach "+S.coach+" from above, front of the train on the left"));
+  var sh=el("div","coach"),run=el("div","run"),c1=el("div","cap");c1.innerHTML="door<br>WC";run.appendChild(c1);
+  for(var bay=1;bay<=nb;bay++){var box=el("div","bay"+(cls==="1A"?" cabin":""));box.setAttribute("role","group");box.setAttribute("aria-label",(cls==="1A"?"Cabin ":"Bay ")+bay);box.appendChild(el("div","bay-no",(cls==="1A"?"C":"")+bay));
+    var base=(bay-1)*per,main=el("div","bay-main"),side=[],cols=[[],[]];
+    for(var i=1;i<=per;i++){var n=base+i;if(n>total)break;var ty=berthType(n,cls);if(ty==="SL"||ty==="SU")side.push(n);else cols[i<=(per===8?3:2)?0:1].push(n);}
+    cols.forEach(function(col){var s=el("div","stack");col.slice().reverse().forEach(function(n){s.appendChild(berthBtn(n,cls,map));});main.appendChild(s);});
+    box.appendChild(main);box.appendChild(el("div","aisle"));var sd=el("div","stack");side.slice().reverse().forEach(function(n){var b=berthBtn(n,cls,map);b.classList.add("w");sd.appendChild(b);});box.appendChild(sd);run.appendChild(box);}
+  var c2=el("div","cap");c2.innerHTML="WC<br>door";run.appendChild(c2);sh.appendChild(run);wrap.appendChild(sh);legend(wrap);return wrap;
+}
+function seatPlan(){
+  var cls=S.cls,per=CLS[cls].per,total=CLS[cls].berths,rows=Math.ceil(total/per),map=occupancy(S.train,cls,S.coach,S.dayOffset),split=per===4?2:3;
+  var wrap=el("div","plan");wrap.appendChild(el("div","plan-h","Coach "+S.coach+" from above, front of the train on the left. Window seats are the top and bottom rows."));
+  var sh=el("div","coach"),run=el("div","run"),c1=el("div","cap");c1.innerHTML="door<br>WC";run.appendChild(c1);
+  for(var r=1;r<=rows;r++){var box=el("div","bay seatrow");box.setAttribute("role","group");box.setAttribute("aria-label","Row "+r);box.appendChild(el("div","bay-no",String(r)));
+    var g1=el("div","stack"),g2=el("div","stack");for(var i=1;i<=per;i++){var n=(r-1)*per+i;if(n>total)break;(i<=split?g1:g2).appendChild(berthBtn(n,cls,map));}
+    box.appendChild(g1);box.appendChild(el("div","aisle"));box.appendChild(g2);run.appendChild(box);}
+  var c2=el("div","cap");c2.innerHTML="WC<br>door";run.appendChild(c2);sh.appendChild(run);wrap.appendChild(sh);legend(wrap);return wrap;
+}
+function berthBtn(n,cls,map){var st=map[n],ty=berthType(n,cls),b=el("button","b");b.type="button";b.setAttribute("data-s",st);b.setAttribute("data-n",n);
+  b.appendChild(document.createTextNode(String(n)));b.appendChild(el("small",null,ty));
+  b.setAttribute("aria-label",Uc(cls)+" "+n+", "+TYPE_NAME[ty]+", "+(st==="free"?"free":st==="held"?"held for seniors and women travelling alone":"taken"));
+  if(st!=="free"){b.disabled=true;return b;}b.setAttribute("aria-pressed",S.picks.indexOf(n)>-1?"true":"false");b.addEventListener("click",function(){selectBerth(n,false);});return b;}
+function markPlan(){var all=document.querySelectorAll(".b[data-s=free]");for(var i=0;i<all.length;i++)all[i].setAttribute("aria-pressed",S.picks.indexOf(+all[i].getAttribute("data-n"))>-1?"true":"false");}
+function selectBerth(n,from3d){
+  var cls=S.cls,i=S.picks.indexOf(n),u=U(cls);
+  if(i>-1&&!(S.view==="pov"&&from3d)){S.picks.splice(i,1);S.berth=S.picks.length?S.picks[S.picks.length-1]:null;say(Uc(cls)+" "+n+" dropped.");}
+  else{if(i<0){if(S.picks.length>=S.n){var dropped=S.picks.shift();if(S.n>1)say("You've already picked "+S.n+", so "+u+" "+dropped+" was swapped for "+n+".");}S.picks.push(n);}S.berth=n;
+    say(Uc(cls)+" "+n+", "+TYPE_NAME[berthType(n,cls)]+", selected. "+S.picks.length+" of "+S.n+" picked.");}
+  if(S.berth&&S.level!=="all"){var t=berthType(S.berth,cls),lv=t==="SL"||t==="SU"?"S":t==="LB"?"L":t==="MB"?"M":"U";if(lv!==S.level){G.level("all");}}
+  markPlan();G.setPicked(S.picks);if(S.berth)G.select(S.berth);else if(S.view==="pov")setView("cut");paintDetail();paintChips();
+  if(from3d){var b=document.querySelector('.b[data-n="'+n+'"]');if(b&&b.parentNode)try{b.scrollIntoView({block:"nearest",inline:"center"});}catch(_){}}
+}
+G.onPick=function(n){selectBerth(n,true);var d=$("#berth-dock");if(d)d.scrollTo({top:0,behavior:"smooth"});};
+function swapHint(pane){var cls=S.cls;if(S.n<2||S.picks.length<S.n)return;var bays={};S.picks.forEach(function(n){bays[bayOf(n,cls)]=1;});var bk=Object.keys(bays).map(Number).sort(function(a,b){return a-b;});if(bk.length<2)return;
+  var map=occupancy(S.train,cls,S.coach,S.dayOffset),c=CLS[cls],nb=Math.ceil(c.berths/c.per),mean=S.picks.reduce(function(a,n){return a+bayOf(n,cls);},0)/S.n,best=null;
+  for(var g=1;g<=nb;g++){var fr=[];for(var n=(g-1)*c.per+1;n<=Math.min(c.berths,g*c.per);n++)if(map[n]==="free"||S.picks.indexOf(n)>-1)fr.push(n);if(fr.length>=S.n){var dd=Math.abs(g-mean);if(!best||dd<best.d)best={g:g,d:dd,list:fr.slice(0,S.n)};}}
+  var w=el("div","panel swap");w.appendChild(el("h3",null,"Your group is split across "+grpWord(cls)+"s "+bk.join(" and ")));
+  if(best){w.appendChild(el("p",null,Uc(cls)+"s "+best.list.join(", ")+" in "+grpWord(cls)+" "+best.g+" are free together."));var b=el("button","btn btn-q","Move us together");b.type="button";
+    b.addEventListener("click",function(){S.picks=best.list.slice();S.berth=S.picks[S.picks.length-1];markPlan();G.setPicked(S.picks);G.select(S.berth);paintDetail();say("Moved to "+grpWord(cls)+" "+best.g+": "+best.list.join(", ")+".");});w.appendChild(b);}
+  else w.appendChild(el("p",null,"No single "+grpWord(cls)+" in this coach has "+S.n+" free together. Try another coach."));pane.appendChild(w);}
+function paintDetail(){
+  var pane=$("#detail");if(!pane)return;pane.textContent="";var cls=S.cls,c=CLS[cls],per=c.per,nb=Math.ceil(c.berths/per),u=U(cls),Uu=Uc(cls);
+  if(S.n>1){var pk=el("div","picks");pk.appendChild(el("b",null,S.picks.length+" of "+S.n+" picked"));S.picks.forEach(function(n){var x=el("button","pk",Uu+" "+n+" ×");x.type="button";x.setAttribute("aria-label","Drop "+u+" "+n);x.addEventListener("click",function(){selectBerth(n,false);});pk.appendChild(x);});pane.appendChild(pk);}
+  if(!S.berth){pane.appendChild(el("div","d-berth",S.n>1?"Pick "+S.n+" "+u+"s":"Pick a "+u));pane.appendChild(el("p","d-body",(G.ok?"Point at any "+u+" inside the coach to light it up, and click a free one to take it, or use the plan below.":"Choose any free "+u+" in the plan below.")+" You'll get the honest version: what it's like there, how close the toilet is, and the view."));
+    var ul=el("ul","facts"),items=c.seat?[["W","Window seats have the view and the socket."],["A","Aisle seats let you get up without asking."]].concat(per!==4?[["M","Middle seats are only for sitting together."]]:[]):cls==="1A"?[["C","First AC is closed cabins: four berths, or two in a coupé, with a lockable door."],["L","Lower berths are the cabin's sofa by day."],["U","Upper berths are private all day."]]:[["L","Lower berths double as the bay's seating until night."]].concat(per===8?[["M","Middle berths stay folded until around ten at night."]]:[]).concat([["U","Upper berths are yours all day, with no window."],["S","Side berths are shorter, with the walkway at your feet."]]);
+    items.forEach(function(p){var li=el("li");li.appendChild(el("b",null,p[0]));li.appendChild(el("span",null,p[1]));ul.appendChild(li);});pane.appendChild(ul);}
+  else{var n=S.berth,ty=berthType(n,cls),g=bayOf(n,cls);
+    pane.appendChild(el("div","d-berth",Uu+" "+n));pane.appendChild(el("div","d-type",TYPE_NAME[ty]+", "+grpWord(cls)+" "+g+" of "+nb+", coach "+S.coach));
+    pane.appendChild(el("p","d-body",cls==="1A"?TYPE_BODY_1A[ty]:TYPE_BODY[ty]));var ul2=el("ul","facts");berthFacts(n,cls,nb).forEach(function(p){var li=el("li");li.appendChild(el("b",null,p[0]));li.appendChild(el("span",null,p[1]));ul2.appendChild(li);});pane.appendChild(ul2);}
+  swapHint(pane);var acts=el("div","d-acts");
+  if(G.ok&&S.berth){var v=el("button","btn btn-q",S.view==="pov"?"Back to the cutaway":"Sit in "+u+" "+S.berth+": seat view");v.type="button";v.addEventListener("click",function(){setView(S.view==="pov"?"cut":"pov");});acts.appendChild(v);}
+  var left=S.n-S.picks.length,fare=S.train.cls[cls].fare*S.n,go=el("button","btn",left>0?(S.picks.length?"Pick "+left+" more "+u+(left>1?"s":""):"Pick "+(S.n>1?S.n+" "+u+"s":"a "+u)+" to continue"):S.n===1?"Take "+u+" "+S.picks[0]+" for "+money(fare):"Take these "+S.n+" "+u+"s for "+money(fare));
+  go.type="button";if(left>0)go.disabled=true;go.addEventListener("click",function(){show("pax");paintPax();});acts.appendChild(go);
+  pane.appendChild(acts);
+}
+function wlChart(info){var ds=[30,21,14,10,7,5,3,2,1],f=function(d){return .35+.65*Math.min(d,30)/30;},cur=Math.max(1,S.dayOffset),fc=f(cur),pts=ds.map(function(d){return[d,Math.max(.02,Math.min(.97,info.odds/10*f(d)/fc))];});
+  var W=300,H=130,L=34,R=10,T=12,B=28,X=function(d){return L+(30-d)/29*(W-L-R);},Y=function(v){return T+(1-v)*(H-T-B);},ns="http://www.w3.org/2000/svg",sv=document.createElementNS(ns,"svg");sv.setAttribute("viewBox","0 0 "+W+" "+H);sv.setAttribute("class","wlc");sv.setAttribute("role","img");
+  sv.setAttribute("aria-label","Chance that waiting list "+info.wl+" confirms if you are still at that position: "+pts.map(function(q){return q[0]+" days before, "+Math.round(q[1]*100)+"%";}).join("; "));
+  var mk=function(t,a){var e=document.createElementNS(ns,t);for(var k in a)e.setAttribute(k,a[k]);sv.appendChild(e);return e;};
+  [0,.5,1].forEach(function(v){mk("line",{x1:L,x2:W-R,y1:Y(v),y2:Y(v),class:"g"});mk("text",{x:L-6,y:Y(v)+4,"text-anchor":"end"}).textContent=Math.round(v*100)+"%";});
+  [30,14,7,3,1].forEach(function(d){mk("text",{x:X(d),y:H-10,"text-anchor":"middle"}).textContent=d===1?"1 day":d+"d";});
+  mk("polyline",{points:pts.map(function(q){return X(q[0])+","+Y(q[1]);}).join(" "),class:"ln"});var cp=Math.max(.02,Math.min(.97,info.odds/10));mk("circle",{cx:X(Math.min(30,cur)),cy:Y(cp),r:5,class:"dot"});
+  var w=el("figure","wlfig");w.appendChild(el("figcaption",null,"Chance WL "+info.wl+" confirms, by how far ahead you hold it"));w.appendChild(sv);w.appendChild(el("p","qnote","The dot is today ("+cur+(cur===1?" day":" days")+" before). The same number is worth less closer to departure: fewer cancellations are still to come. Illustrative model, not railway data."));return w;}
+function waitPanel(info){var p=el("div","panel"),tone=info.odds>=8?"":info.odds>=5?"mid":"low";p.appendChild(el("h3",null,"This class is on a waiting list"));
+  p.appendChild(el("p",null,"No berths to choose yet. Book now and you join at position "+info.wl+"; a berth is yours only if enough people ahead of you cancel. Here's how often that has happened."));
+  var bo=el("div","big-odds");bo.appendChild(el("b",tone,info.odds+" in 10"));bo.appendChild(el("span",null,"recent departures confirmed waiting list "+info.wl+" by chart time."));p.appendChild(bo);
+  var bars=el("div","bars "+tone);for(var i=0;i<30;i++){var b=el("i");if((i*7919)%10<info.odds)b.setAttribute("data-f","");bars.appendChild(b);}p.appendChild(bars);
+  p.appendChild(wlChart(info));
+  p.appendChild(el("p",null,info.odds>=8?"On this train that position almost always clears. If your plans are firm, joining is a reasonable bet.":info.odds>=5?"Roughly even. Join only if you can afford to be turned away.":"This position rarely clears. Try another class, train or date first."));
+  var a=el("div","d-acts"),b1=el("button","btn","Join the waiting list");b1.type="button";b1.addEventListener("click",function(){b1.textContent="Concept only, nothing booked";});var b2=el("button","btn btn-q","See the other trains");b2.type="button";b2.addEventListener("click",function(){show("trains");G.mode("trains");});a.appendChild(b1);a.appendChild(b2);p.appendChild(a);return p;}
+function racPanel(info){var p=el("div","panel");p.appendChild(el("h3",null,"RAC "+info.rac+", so you travel for certain"));
+  p.appendChild(el("p",null,"Reservation against cancellation: you're on the train with half of a side-lower berth, shared with one other RAC passenger. You can sit the whole way and lie down once they do."));
+  p.appendChild(el("p",null,"If berths free up, RAC "+info.rac+" is near the front of the queue for a full one. You can't pick from the plan while RAC; your share is assigned when the chart is made, about four hours before departure."));
+  var a=el("div","d-acts"),b1=el("button","btn","Book RAC "+info.rac);b1.type="button";b1.addEventListener("click",function(){b1.textContent="Concept only, nothing booked";});var b2=el("button","btn btn-q","See the other trains");b2.type="button";b2.addEventListener("click",function(){show("trains");G.mode("trains");});a.appendChild(b1);a.appendChild(b2);p.appendChild(a);return p;}
+var MEM={};function lsGet(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):(MEM[k]||d);}catch(e){return MEM[k]||d;}}function lsSet(k,v){MEM[k]=v;try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+var CONC={div:{label:"Divyang, with railway concession card",pct:{"1A":.5,"2A":.5,"3A":.75,SL:.75,CC:.75,"2S":.75},proof:"Carry the railway-issued photo concession card for persons with disability."},stu:{label:"Student (home town or study tour)",pct:{SL:.5,"2S":.5},proof:"Carry the concession form signed by your school or college, and student ID."}};
+function concOf(p,cls){var c=p&&p.conc&&CONC[p.conc];return c&&c.pct[cls]?c.pct[cls]:0;}
+function mealFor(tr,cls){if(!tr||!(tr.form==="vb"||tr.form==="vbs"||/Shatabdi/i.test(tr.name)))return 0;var per={EC:48,CC:40,"1A":55,"2A":48,"3A":44}[cls];if(!per)return 0;return Math.round((Math.min(durMin(tr)/60,9)*per+(cls==="EC"||cls==="1A"?40:0))/5)*5;}
+var MEALW={veg:"Veg meal",nonveg:"Non-veg meal",none:"No meal"};
+function fareParts(){var tr=S.train,cls=S.cls,c=CLS[cls],n=S.n,base=tr.cls[cls].fare,sf=isSF(tr)?c.sf:0,tq=S.quota==="TQ"?tatkalFee(cls,base):0,one=base+c.resv+sf+tq,gst=c.ac?Math.round(one*.05*100)/100:0,ins=S.ins?.45:0,conv=c.ac?23.6:11.8;
+  return{n:n,base:base,resv:c.resv,sf:sf,tq:tq,gst:gst,ins:ins,conv:conv,one:one+gst,mealOne:mealFor(tr,cls),meal:mealsOf(),conc:concsOf(base,c),total:Math.round(((one+gst+ins)*n+conv+mealsOf()-concsOf(base,c))*100)/100};}
+function concsOf(base,c){return Math.round((S.paxes||[]).reduce(function(a,p){return a+base*concOf(p,S.cls)*(c.ac?1.05:1);},0)*100)/100;}
+function mealsOf(){var m=mealFor(S.train,S.cls);return m?(S.paxes||[]).filter(function(p){return p.meal&&p.meal!=="none";}).length*m:0;}
+function downloadTicket(F,bd){var TRC=tripOf(S.pnr),tr=S.train,cls=S.cls,f=byCode(S.from),t=byCode(S.to),W=1000,H=520+S.paxes.length*44,c=document.createElement("canvas");c.width=W;c.height=H;var x=c.getContext("2d");
+  x.fillStyle="#F3EEE2";x.fillRect(0,0,W,H);x.fillStyle="#C2462B";x.fillRect(0,0,W,14);x.fillStyle="#1d1a17";x.font="600 22px sans-serif";x.fillText("BERTH · concept ticket · not valid for travel",40,58);
+  x.font="700 40px sans-serif";x.fillText("PNR "+S.pnr.slice(0,4)+" "+S.pnr.slice(4,7)+" "+S.pnr.slice(7),40,112);x.fillStyle="#2F6B4F";x.fillRect(W-210,78,170,44);x.fillStyle="#fff";x.font="700 24px sans-serif";x.fillText("CONFIRMED",W-196,108);
+  x.fillStyle="#1d1a17";x.font="700 30px sans-serif";x.fillText("Train "+tr.no+", "+tr.name,40,168);x.font="500 24px sans-serif";
+  x.fillText((bd?bd.name:f[1])+"  "+(bd?bd.dep:tr.dep)+"   →   "+t[1]+"  "+tr.arr+(plusDays(tr)?" (+"+plusDays(tr)+")":""),40,212);x.fillText((bd?"Boards "+longDate(S.dayOffset+rday(bd))+" · train starts "+longDate(S.dayOffset):longDate(S.dayOffset))+" · "+CLS[cls].name+" · coach "+S.coach+" · "+QUOTA.filter(function(q){return q[0]===S.quota;})[0][1]+" quota",40,250);
+  x.strokeStyle="#c9c3b2";x.setLineDash([8,6]);x.beginPath();x.moveTo(30,280);x.lineTo(W-30,280);x.stroke();x.setLineDash([]);
+  x.font="600 20px sans-serif";x.fillStyle="#6b655c";x.fillText("PASSENGER",40,318);x.fillText("AGE",520,318);x.fillText(Uc(cls).toUpperCase(),640,318);x.fillStyle="#1d1a17";x.font="500 24px sans-serif";
+  S.paxes.forEach(function(p,i){var y=356+i*44;x.fillText(p.name+" ("+p.gen+")",40,y);x.fillText(String(p.age),520,y);x.fillText(S.coach+" / "+p.berth+" "+berthType(p.berth,cls)+(TRC&&TRC.pax[i]&&TRC.pax[i].st==="CAN"?"  CANCELLED":""),640,y);});
+  var y2=356+S.paxes.length*44+30;x.font="700 28px sans-serif";x.fillText("Paid "+money(F.total)+(S.paid?" by "+S.paid:""),40,y2);x.font="500 18px sans-serif";x.fillStyle="#6b655c";x.fillText("Platform 1 · stand under the LED board for "+S.coach+" · carry the photo ID named above.",40,y2+40);
+  var fn="berth-ticket-"+S.pnr+".png";
+  c.toBlob(function(blob){var use=window.claude&&window.claude.use?window.claude.use("downloads"):Promise.resolve(null);
+    use.then(function(d){if(d)return d.save({filename:fn,data:blob}).then(function(){say("Ticket image saved.");},function(e){say(e&&e.code==="declined"?"Download cancelled.":"This view can't save files. Open the page in a browser to download the ticket.");});
+      var a=document.createElement("a");a.download=fn;a.href=URL.createObjectURL(blob);document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href);},4000);say("Ticket image downloaded.");});},"image/png");}
+function isoOf(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());}
+function saveTrip(F,bd){var tr=S.train,trips=lsGet("berth.trips",[]),old=trips.filter(function(t){return t.pnr===S.pnr;})[0];
+  var rec={pnr:S.pnr,no:tr.no,name:tr.name,from:S.from,to:S.to,boardName:bd?bd.name:byCode(S.from)[1],date:isoOf(dateFor(S.dayOffset+rday(bd))),dep:bd?bd.dep:tr.dep,arr:tr.arr,cls:S.cls,coach:S.coach,quota:S.quota,one:F.one,mealOne:F.mealOne,total:F.total,refund:0,
+    pax:S.paxes.map(function(p){return{name:p.name,age:p.age,gen:p.gen,berth:p.berth,meal:p.meal||"none",st:"CNF",one:Math.round((F.one-F.base*concOf(p,S.cls)*(CLS[S.cls].ac?1.05:1))*100)/100};})};
+  if(old){rec.pax.forEach(function(p,i){if(old.pax[i])p.st=old.pax[i].st;});rec.refund=old.refund||0;trips=trips.filter(function(t){return t.pnr!==S.pnr;});}
+  trips.unshift(rec);lsSet("berth.trips",trips.slice(0,30));return rec;}
+function tripOf(pnr){return lsGet("berth.trips",[]).filter(function(t){return t.pnr===pnr;})[0];}
+function hoursLeft(rec){var p=rec.date.split("-"),t=rec.dep.split(":");return(new Date(+p[0],+p[1]-1,+p[2],+t[0],+t[1])-Date.now())/36e5;}
+function refundSum(rec,idx){var r0=refundCalc(rec,1),t=0,chg=0,meals=0;if(!r0.ok)return r0;idx.forEach(function(i){var p=rec.pax[i],r=refundCalc(rec,1,p.one||rec.one);t+=r.refund;chg+=r.charge;if(p.meal!=="none")meals+=rec.mealOne||0;});return{ok:true,win:r0.win,h:r0.h,charge:Math.round(chg*100)/100,refund:Math.round(t*100)/100,meals:meals};}
+function refundCalc(rec,n,fare0){var c=CLS[rec.cls],h=hoursLeft(rec),fare=fare0||rec.one,flat=Math.min(fare,c.ac?Math.round(c.flat*1.05*100)/100:c.flat),ch,win;
+  if(h<=0)return{ok:false,win:"The train has already left",msg:"You can't cancel after departure. If you didn't travel, the railway's TDR process handles refunds."};
+  if(rec.quota==="TQ"){ch=fare;win="Tatkal: no refund on a confirmed ticket";}
+  else if(h>48){ch=flat;win="More than 48 hours before departure";}else if(h>12){ch=Math.max(flat,fare*.25);win="48 to 12 hours before departure";}else if(h>4){ch=Math.max(flat,fare*.5);win="12 to 4 hours before departure";}else{ch=fare;win="Chart prepared: no refund on a confirmed ticket";}
+  ch=Math.round(ch*100)/100;var per=Math.round((fare-ch+(0))*100)/100,meals=0;return{ok:true,win:win,h:h,charge:ch,per:per,n:n,refund:Math.round(per*n*100)/100};}
+function statusWord(rec){var c=rec.pax.filter(function(p){return p.st==="CNF";}).length;return c===rec.pax.length?"Confirmed":c?"Partly cancelled":"Cancelled";}
+function openDlg(d){["#pnr-dlg","#trips-dlg","#cx-dlg"].forEach(function(q){var o=$(q);if(o!==d&&o.open)o.close?o.close():o.removeAttribute("open");});if(d.showModal){if(!d.open)d.showModal();}else d.setAttribute("open","");}
+function closeDlg(d){d.close?d.close():d.removeAttribute("open");}
+var CX=null;
+function openCancel(pnr){var rec=tripOf(pnr);if(!rec)return;CX=pnr;var d=$("#cx-dlg"),lst=$("#cx-list");
+  $("#cx-when").textContent="PNR "+pnr+" · train "+rec.no+" · departs "+rec.boardName+" "+rec.dep+", "+rec.date.split("-").reverse().join("-")+".";
+  Array.prototype.slice.call(lst.querySelectorAll("label")).forEach(function(l){l.remove();});
+  rec.pax.forEach(function(p,i){if(p.st!=="CNF")return;var l=el("label","chk"),cb=el("input");cb.type="checkbox";cb.value=i;cb.addEventListener("change",cxSum);l.appendChild(cb);l.appendChild(el("span",null,p.name+" · "+rec.coach+" / "+p.berth+(p.meal!=="none"&&rec.mealOne?" · "+MEALW[p.meal].toLowerCase():"")));lst.appendChild(l);});
+  openDlg(d);cxSum();var f=lst.querySelector("input");if(f)f.focus();}
+function cxSum(){var rec=tripOf(CX),ch=$("#cx-list").querySelectorAll("input:checked"),n=ch.length,r=refundSum(rec,Array.prototype.map.call(ch,function(c){return +c.value;})),out=$("#cx-sum"),go=$("#cx-go");out.textContent="";
+  if(!r.ok){out.appendChild(el("div",null,r.win+". "+r.msg));go.disabled=true;return;}
+  var meals=r.meals;
+  [["Timing",r.win+(r.h<1e4?" ("+Math.floor(r.h)+" h to go)":"")],["Cancellation charges",money(r.charge)],["Refund",money(r.refund+meals)+(meals?" (incl. "+money(meals)+" for meals)":"")]].forEach(function(l){var d=el("div");d.appendChild(el("b",null,l[0]+": "));d.appendChild(document.createTextNode(l[1]));out.appendChild(d);});
+  go.disabled=!n;go.textContent=n?"Cancel "+n+(n===1?" passenger":" passengers"):"Choose who to cancel";}
+function trackStops(){var sg=segment(S.train);if(!sg)return null;var bd=boardStop(),a=sg.a;if(bd)for(var i=sg.a;i<sg.b;i++)if(sg.all[i].code===bd.code)a=i;var st=sg.all.slice(a,sg.b+1),d0=st[0].day,m0=mins(st[0].dep);
+  return st.map(function(x,i){return{n:x.name,depS:x.dep,arr:i===0||x.arr==="-"?null:(x.day-d0)*1440+mins(x.arr)-m0,dep:i===st.length-1||x.dep==="-"?null:(x.day-d0)*1440+mins(x.dep)-m0};});}
+function whereAt(st,m){if(m<0)return"Not started. Leaves "+st[0].n+" in "+hm(-m)+".";for(var i=1;i<st.length;i++){var s=st[i],p=st[i-1];if(m<s.arr)return"Between "+p.n+" and "+s.n+". Left "+p.n+" "+hm(m-p.dep)+" ago; "+s.n+" in "+hm(s.arr-m)+".";if(s.dep==null)return"Arrived at "+s.n+".";if(m<s.dep)return"Stopped at "+s.n+", leaves in "+hm(s.dep-m)+".";}return"Arrived.";}
+function trackerPanel(){var w=el("div","panel tracker"),st=trackStops();w.appendChild(el("h3",null,"Where's the train? (simulated)"));if(!st){w.appendChild(el("p",null,"No stop list for this train in the concept."));return w;}
+  var bd=boardStop(),d=dateFor(S.dayOffset+rday(bd)),tm=st[0].depS.split(":");d.setHours(+tm[0],+tm[1],0,0);var tot=st[st.length-1].arr,now=(Date.now()-d.getTime())/6e4;
+  var live=el("p",null,"Right now: "+whereAt(st,now));w.appendChild(live);
+  var bar=el("div","trk"),dots=[];st.forEach(function(x,i){var dt=el("i");dt.style.left=(x.arr==null?0:x.arr/tot*100)+"%";dt.title=x.n;bar.appendChild(dt);dots.push(dt);});var tn=el("b");bar.appendChild(tn);w.appendChild(bar);
+  var lab=el("label",null,"Slide through the journey"),rg=el("input");rg.type="range";rg.min=0;rg.max=tot;rg.step=5;rg.value=Math.max(0,Math.min(tot,now));lab.appendChild(rg);w.appendChild(lab);var out=el("p","small");out.setAttribute("aria-live","polite");w.appendChild(out);
+  var upd=function(){var m=+rg.value,c=new Date(d.getTime()+m*6e4);tn.style.left=(m/tot*100)+"%";out.textContent=DOW[c.getDay()]+" "+pad(c.getHours())+":"+pad(c.getMinutes())+" · "+whereAt(st,m);};rg.addEventListener("input",upd);upd();
+  w.appendChild(el("p","qnote","Worked out from the timetable, assuming the train runs on time. Live running positions aren't available to this concept."));return w;}
+function paintTicket(){
+  var tr=S.train,cls=S.cls,c=CLS[cls],f=byCode(S.from),t=byCode(S.to),nb=Math.ceil(c.berths/c.per),u=U(cls),Uu=Uc(cls),F=fareParts(),box=$("#ticket-body");box.textContent="";
+  var tk=el("div","ticket"),top=el("div","tk-top"),pnr=el("div","tk-pnr","Reservation number"),r=seed(tr.no+S.coach+S.picks.join("-")+S.dayOffset),dg="";for(var i=0;i<10;i++)dg+=Math.floor(r()*10);
+  pnr.appendChild(el("b",null,dg.slice(0,4)+" "+dg.slice(4,7)+" "+dg.slice(7)));S.pnr=dg;var REC=saveTrip(F,boardStop());top.appendChild(pnr);var okw=statusWord(REC),okE=el("div","tk-ok",okw);if(okw!=="Confirmed")okE.setAttribute("data-x","1");top.appendChild(okE);tk.appendChild(top);
+  tk.appendChild(el("div","tk-train","Train "+tr.no+", "+tr.name));
+  var bdS=boardStop();if(bdS)tk.appendChild(el("div","tk-pax","Boarding at "+bdS.name+" ("+bdS.code+"), departs "+bdS.dep+" on "+longDate(S.dayOffset+rday(bdS))+". Fare charged from "+f[1]+"."));
+  tk.appendChild(el("div","tk-pax",QUOTA.filter(function(q){return q[0]===S.quota;})[0][1]+" quota · "+S.n+(S.n===1?" passenger":" passengers")+(S.up?" · auto-upgrade on":"")));
+  var tl=el("div","tl"),a=el("div");a.appendChild(el("div","tl-t",tr.dep));a.appendChild(el("div","tl-p",f[1]+", "+longDate(S.dayOffset)));var m=el("div","tl-mid");m.appendChild(el("span",null,tr.dur));
+  var b=el("div","r");b.appendChild(arrEl(tr));b.appendChild(el("div","tl-p",t[1]));tl.appendChild(a);tl.appendChild(m);tl.appendChild(b);tk.appendChild(tl);
+  var px=el("table","tk-list");var hd=el("tr");["Passenger","Age","",Uu].forEach(function(h){hd.appendChild(el("th",null,h));});px.appendChild(hd);
+  S.paxes.forEach(function(p,pi){var row=el("tr"),cn=REC.pax[pi]&&REC.pax[pi].st==="CAN";if(cn)row.className="can";row.appendChild(el("td",null,p.name+(cn?" · cancelled":(p.meal&&p.meal!=="none"&&F.mealOne?" · "+MEALW[p.meal].toLowerCase():"")+(concOf(p,cls)?" · concession":""))));row.appendChild(el("td",null,String(p.age)));row.appendChild(el("td",null,p.gen));row.appendChild(el("td",null,S.coach+" / "+p.berth+" "+berthType(p.berth,cls)));px.appendChild(row);});
+  tk.appendChild(px);
+  var g0=bayOf(S.picks[0],cls),seat=el("div","tk-seat");[["Coach",S.coach,c.name],[S.n>1?Uu+"s":Uu,S.picks.join(", "),S.n>1?S.n+" together":TYPE_NAME[berthType(S.picks[0],cls)]],["Platform","1",f[0]],["Departs",tr.dep,grpWord(cls)+" "+g0+" of "+nb]].forEach(function(cc){var d=el("div");d.appendChild(el("div","tk-k",cc[0]));var v=el("div","tk-v",cc[1]);v.appendChild(el("small",null,cc[2]));d.appendChild(v);seat.appendChild(d);});
+  tk.appendChild(seat);tk.appendChild(el("div","tk-perf"));
+  var fare=el("div","tk-fare"),x=F.n>1?" × "+F.n:"";[["Base fare"+x,F.base*F.n],["Reservation charge"+x,F.resv*F.n],["Superfast charge"+x,F.sf*F.n],["Tatkal charge"+x,F.tq*F.n],["GST (5%, AC classes)"+x,Math.round(F.gst*F.n*100)/100],["Travel insurance"+x,Math.round(F.ins*F.n*100)/100],["Meals (est. catering charge)",F.meal],["Concessions (incl. GST)",-F.conc],["Convenience fee, per ticket (incl. GST)",F.conv]].forEach(function(p){if(!p[1])return;var row=el("div");row.appendChild(el("span",null,p[0]));row.appendChild(el("span",null,p[1]<0?"−"+money(-p[1]):money(p[1])));fare.appendChild(row);});
+  if(tr.cls[cls].est)fare.appendChild(el("div","tk-est","Base fare is an estimate: erail.in doesn't list this class for the route."));
+  var tot=el("div","tot");tot.appendChild(el("span",null,"Paid"));tot.appendChild(el("span",null,money(F.total)));fare.appendChild(tot);tk.appendChild(fare);box.appendChild(tk);
+  var g=el("div","guide");g.appendChild(el("h3",null,"Where to stand on the platform"));var hasEng=tr.rake[0]==="ENG",pos=tr.rake.indexOf(S.coach)+(hasEng?0:1),strip=el("div","strip");
+  tr.rake.forEach(function(cc){var k=el("i",null,cc);if(cc==="ENG")k.setAttribute("data-k","eng");if(cc===S.coach)k.setAttribute("data-k","me");strip.appendChild(k);});g.appendChild(strip);
+  var sfx=pos%10===1&&pos!==11?"st":pos%10===2&&pos!==12?"nd":pos%10===3&&pos!==13?"rd":"th";
+  g.appendChild(el("p",null,"Coach "+S.coach+" is "+pos+sfx+" from the "+(hasEng?"engine":"front cab")+", so it stops toward the "+(pos<=tr.rake.length/3?"far end of the platform. Walk down early.":pos>=tr.rake.length*2/3?"entrance end of the platform, near the stairs.":"middle of the platform, under the foot overbridge.")));
+  g.appendChild(el("p",null,g0===1?"Yours is the first "+grpWord(cls)+" past the door: you'll hear every slam.":g0===nb?"Yours is the last "+grpWord(cls)+". Walk the whole coach, then it's quiet.":"Board at the "+(g0<=nb/2?"front":"rear")+" door and count "+(g0<=nb/2?g0:nb-g0+1)+" "+grpWord(cls)+"s in."));
+  g.appendChild(el("p",null,"Look up: the red LED boards hanging over the platform edge show which coach stops where. Stand under "+S.coach+"."));
+  var rp=el("button","btn btn-q gl-only","Watch it pull in");rp.type="button";rp.style.marginTop="14px";
+  rp.addEventListener("click",function(){rp.disabled=true;rp.textContent="Arriving from the left, front first…";G.replay(function(){rp.disabled=false;rp.textContent="Watch it again";say("The train has stopped. Your door is at the yellow light, and the signal ahead is green.");});});
+  g.appendChild(rp);var wk=el("button","btn btn-q gl-only","Walk me to coach "+S.coach);wk.type="button";wk.style.marginTop="10px";wk.style.marginLeft="8px";
+  wk.addEventListener("click",function(){if(wk.getAttribute("data-in")){wk.removeAttribute("data-in");wk.textContent="Walk me to coach "+S.coach;G.exitCoach();G.ticket(S.coach,g0,nb);say("Back on the platform.");return;}
+    wk.disabled=true;say("Starting under the coach position board. Look up, then walk to "+S.coach+".");
+    G.walk(tr.rake,S.coach,function(){G.enterCoach(S.coach,cls,occupancy(tr,cls,S.coach,S.dayOffset),"cut");G.setPicked(S.picks);G.setView("pov",S.picks[0]);wk.disabled=false;wk.setAttribute("data-in","1");wk.textContent="Back to the platform";say("You're on board, in "+u+" "+S.picks[0]+". Drag to look around.");});});g.appendChild(wk);box.appendChild(g);
+  var dlb=el("button","btn btn-q","Download ticket (PNG)");dlb.type="button";dlb.style.marginTop="14px";dlb.addEventListener("click",function(){downloadTicket(F,bdS);});box.insertBefore(dlb,g);
+  var rf=el("div","panel refund");rf.appendChild(el("h3",null,"If you cancel"));
+  var flat=c.flat,fare0=F.one,cg=function(v){return c.ac?Math.round(v*1.05*100)/100:v;},tb=el("table"),rows,mul=function(v){return money(Math.max(0,Math.round(v*F.n*100)/100));};
+  if(S.quota==="TQ")rows=[["Any time after booking","No refund on a confirmed Tatkal ticket"]];
+  else rows=[["More than 48 hours before departure","Refund "+mul(fare0-cg(flat))],["48 to 12 hours before","Refund "+mul(fare0-Math.max(cg(flat),fare0*.25))],["12 to 4 hours before (until the chart)","Refund "+mul(fare0-Math.max(cg(flat),fare0*.5))],["After the chart is prepared","No refund on a confirmed ticket"]];
+  rows.forEach(function(rr){var tr2=el("tr");tr2.appendChild(el("td",null,rr[0]));tr2.appendChild(el("td",null,rr[1]));tb.appendChild(tr2);});rf.appendChild(tb);
+  rf.appendChild(el("p","qnote","Cancellation charge per passenger: ₹"+flat+(c.ac?" + GST":"")+" flat, or 25% / 50% of the fare in the last two windows, whichever is more. You can cancel some passengers and keep the rest. The convenience fee and insurance are not refunded."));
+  box.appendChild(trackerPanel());
+  var rtn=el("div","panel");rtn.appendChild(el("h3",null,"Coming back?"));var rd=Math.min(7,S.dayOffset+rday(boardStop())+plusDays(tr)+1);rtn.appendChild(el("p",null,"Same "+S.n+(S.n===1?" passenger":" passengers")+", "+t[1]+" to "+f[1]+". Suggested date: "+longDate(rd)+", the day after you arrive."));
+  var rb=el("button","btn","Book the return");rb.type="button";rb.addEventListener("click",function(){var a=S.from;S.from=S.to;S.to=a;S.board=null;S.dayOffset=rd;S.picks=[];S.berth=null;S.coach=null;paintBoard("from");paintBoard("to");paintDates();var f0=byCode(S.from);G.setBoard(f0);G.setStation(f0);show("trains");paintTrains();G.mode("trains");say("Return trip: "+byCode(S.from)[1]+" to "+byCode(S.to)[1]+", "+longDate(rd)+".");});rtn.appendChild(rb);box.appendChild(rtn);
+  var cxb=el("button","btn btn-q","Cancel passengers…");cxb.type="button";cxb.style.marginTop="12px";cxb.disabled=statusWord(REC)==="Cancelled";cxb.addEventListener("click",function(){openCancel(S.pnr);});rf.appendChild(cxb);
+  box.appendChild(rf);
+  G.ticket(S.coach,g0,nb);refit();
+}
+function paintPay(){var F=fareParts(),tr=S.train,b=$("#pay-sum"),bd=boardStop();b.textContent="";
+  var rows=[["Train",tr.no+" "+tr.name],["Journey",(bd?bd.name:byCode(S.from)[1])+" → "+byCode(S.to)[1]+", "+longDate(S.dayOffset+rday(bd))+", "+(bd?bd.dep:tr.dep)],["Class",CLS[S.cls].name+", coach "+S.coach],[Uc(S.cls)+(S.n>1?"s":""),S.picks.join(", ")],["Passengers",S.paxes.map(function(p){return p.name+(F.mealOne?" ("+MEALW[p.meal||"none"].toLowerCase()+")":"");}).join(", ")],["Total",money(F.total)]];
+  var dl=el("dl","sum");rows.forEach(function(r){dl.appendChild(el("dt",null,r[0]));dl.appendChild(el("dd",null,r[1]));});b.appendChild(dl);$("#pay-go").textContent="Pay "+money(F.total);$("#pay-go").disabled=false;$("#pay-status").textContent="";}
+function rday(bd){var sg=S.train&&segment(S.train);return bd&&sg?bd.day-sg.all[sg.a].day:0;}
+function boardStop(){var seg=S.train&&segment(S.train);if(!seg||!S.board||S.board===S.from)return null;for(var i=seg.a;i<seg.b;i++)if(seg.all[i].code===S.board)return seg.all[i];return null;}
+$("#pay-back").addEventListener("click",function(){show("pax");});
+$("#pay-go").addEventListener("click",function(){var m=document.querySelector("input[name=pm]:checked").value,b=$("#pay-go"),st=$("#pay-status");b.disabled=true;b.textContent="Waiting for your "+m+" approval…";st.textContent="";
+  setTimeout(function(){st.textContent="Payment approved (concept).";S.paid=m;show("ticket");paintTicket();},reduce?50:1400);});
+function paintPax(){
+  var tr=S.train,f=byCode(S.from),t=byCode(S.to),cls=S.cls,u=U(cls);
+  $("#h-pax").textContent=S.n>1?"Who's travelling? ("+S.n+" passengers)":"Who's travelling?";
+  $("#pax-route").textContent="Train "+tr.no+" · coach "+S.coach+", "+u+(S.n>1?"s ":" ")+S.picks.join(", ")+" · "+f[1]+" to "+t[1]+", "+longDate(S.dayOffset);
+  var list=$("#px-list"),old=S.paxes||[],mp=mealFor(tr,cls),saved=lsGet("berth.people",[]);list.textContent="";
+  S.picks.forEach(function(n,i){var fs=el("fieldset","pax");fs.appendChild(el("legend",null,"Passenger "+(i+1)+" · "+u+" "+n+", "+TYPE_NAME[berthType(n,cls)]));
+    var p=old[i]||{},nm=el("label",null,"Full name, as on their photo ID"),ni=el("input");ni.className="px-name";ni.maxLength=40;ni.autocomplete=i?"off":"name";ni.value=p.name||"";nm.appendChild(ni);fs.appendChild(nm);
+    var row=el("div","row"),al=el("label",null,"Age"),ai=el("input");ai.className="px-age";ai.inputMode="numeric";ai.maxLength=3;ai.value=p.age||"";al.appendChild(ai);
+    var gl=el("label",null,"Gender"),gs=el("select");gs.className="px-gen";[["","Choose"],["M","Male"],["F","Female"],["T","Transgender"]].forEach(function(o){var op=el("option",null,o[1]);op.value=o[0];gs.appendChild(op);});gs.value=p.gen||"";gl.appendChild(gs);
+    row.appendChild(al);row.appendChild(gl);fs.appendChild(row);
+    var nl=el("label",null,"Nationality"),ns=el("select");ns.className="px-nat";["India","Other"].forEach(function(o){ns.appendChild(el("option",null,o));});ns.value=p.nat||"India";nl.appendChild(ns);fs.appendChild(nl);
+    if(mp){var ml=el("label",null,"Meal, served at your "+u+" (₹"+mp+" est. each)"),ms=el("select");ms.className="px-meal";[["veg","Veg"],["nonveg","Non-veg"],["none","No meal"]].forEach(function(o){var op=el("option",null,o[1]);op.value=o[0];ms.appendChild(op);});ms.value=p.meal||"veg";ml.appendChild(ms);fs.appendChild(ml);}
+    var cOpts=Object.keys(CONC).filter(function(k){return CONC[k].pct[cls];});var cl=el("label",null,"Concession"),cs2=el("select");cs2.className="px-conc";var o0=el("option",null,"None");o0.value="";cs2.appendChild(o0);
+    cOpts.forEach(function(k){var op=el("option",null,CONC[k].label+" ("+Math.round(CONC[k].pct[cls]*100)+"% off base fare)");op.value=k;cs2.appendChild(op);});var sn=el("option",null,"Senior citizen (withdrawn since March 2020)");sn.disabled=true;cs2.appendChild(sn);
+    cs2.value=p.conc&&cOpts.indexOf(p.conc)>-1?p.conc:"";var cn=el("span","qnote");var cup=function(){cn.textContent=cs2.value?CONC[cs2.value].proof:"";};cs2.addEventListener("change",cup);cup();cl.appendChild(cs2);cl.appendChild(cn);fs.appendChild(cl);
+    if(saved.length){var sl=el("label",null,"Fill from saved passengers"),ss=el("select");ss.className="px-saved";ss.appendChild(el("option",null,"Choose…"));ss.lastChild.value="";saved.forEach(function(q,qi){var op=el("option",null,q.name+", "+q.age);op.value=qi;ss.appendChild(op);});
+      ss.addEventListener("change",function(){var q=saved[+ss.value];if(!q)return;ni.value=q.name;ai.value=q.age;gs.value=q.gen;ns.value=q.nat||"India";say("Filled in "+q.name+".");});sl.appendChild(ss);fs.insertBefore(sl,nm);}
+    list.appendChild(fs);});
+  var seg=segment(tr),bs=$("#px-board"),bw=$("#board-wrap");bs.textContent="";
+  if(seg){bw.hidden=false;for(var k=seg.a;k<seg.b;k++){var x=seg.all[k],op=el("option",null,x.name+" ("+x.code+") · departs "+x.dep+(x.day!==seg.all[seg.a].day?" next day":""));op.value=x.code;bs.appendChild(op);}bs.value=S.board||S.from;if(!bs.value)bs.value=S.from;
+    $("#board-note").textContent="Board at a later stop on the same ticket. The fare stays from "+f[1]+", and once you change it you can't board at "+f[1]+".";}
+  else bw.hidden=true;
+  $("#px-err").textContent="";
+}
+$("#pax-back").addEventListener("click",function(){show("berth");});
+$("#pax-form").addEventListener("submit",function(e){e.preventDefault();if(!S.train||!S.picks.length)return;
+  var sets=document.querySelectorAll("#px-list fieldset"),out=[],err="",fld=null,mob=$("#px-mob").value.trim();
+  for(var i=0;i<sets.length&&!err;i++){var s=sets[i],name=s.querySelector(".px-name").value.trim().replace(/\s+/g," "),age=parseInt(s.querySelector(".px-age").value,10),gen=s.querySelector(".px-gen").value,who=sets.length>1?"Passenger "+(i+1)+": ":"";
+    if(name.length<3||!/^[A-Za-z .']+$/.test(name)){err=who+"enter the name as it appears on the photo ID, in English letters.";fld=s.querySelector(".px-name");}
+    else if(!(age>=1&&age<=125)){err=who+"enter an age between 1 and 125.";fld=s.querySelector(".px-age");}
+    else if(age<5){err=who+"children under 5 travel free without a "+U(S.cls)+". To give them one, book them as age 5; otherwise go back and pick one fewer.";fld=s.querySelector(".px-age");}
+    else if(!gen){err=who+"choose a gender. It is printed on the ticket and checked with the ID.";fld=s.querySelector(".px-gen");}
+    else if(S.quota==="LD"&&gen!=="F"&&age>=12){err=who+"Ladies quota is for women, and children under 12 travelling with them.";fld=s.querySelector(".px-gen");}
+    else if(S.quota==="SS"&&!(age>=60||(gen==="F"&&age>=45))){err=who+"the lower-berth quota is for men 60 and over and women 45 and over.";fld=s.querySelector(".px-age");}
+    else out.push({name:name,age:age,gen:gen,nat:s.querySelector(".px-nat").value,berth:S.picks[i],meal:s.querySelector(".px-meal")?s.querySelector(".px-meal").value:"none",conc:s.querySelector(".px-conc")?s.querySelector(".px-conc").value:""});}
+  if(!err&&mob&&!/^[6-9]\d{9}$/.test(mob)){err="Mobile numbers are 10 digits and start with 6, 7, 8 or 9. Or leave it blank.";fld=$("#px-mob");}
+  $("#px-err").textContent=err;if(err){fld.focus();return;}
+  if($("#px-save").checked){var ppl=lsGet("berth.people",[]);out.forEach(function(p){ppl=ppl.filter(function(q){return q.name.toLowerCase()!==p.name.toLowerCase();});ppl.unshift({name:p.name,age:p.age,gen:p.gen,nat:p.nat});});lsSet("berth.people",ppl.slice(0,12));}
+  S.paxes=out;S.pax=out[0];S.ins=$("#px-ins").checked;S.up=$("#px-up").checked;S.board=$("#board-wrap").hidden?S.from:$("#px-board").value;show("pay");paintPay();});
+function paintCount(){$("#pc-n").textContent=S.n;$("#pc-minus").disabled=S.n<=1;$("#pc-plus").disabled=S.n>=maxPax();$("#pc-max").textContent="Up to "+maxPax()+" on one ticket"+(S.quota==="TQ"?" in Tatkal":S.quota==="SS"?" in this quota":"")+".";}
+$("#pc-minus").addEventListener("click",function(){if(S.n>1){S.n--;paintCount();}});
+$("#pc-plus").addEventListener("click",function(){if(S.n<maxPax()){S.n++;paintCount();}});
+function paintQuota(){var box=$("#quota");box.textContent="";QUOTA.forEach(function(q){var b=el("button","chip",q[1]);b.type="button";b.setAttribute("role","radio");b.setAttribute("aria-checked",S.quota===q[0]?"true":"false");b.setAttribute("aria-pressed",S.quota===q[0]?"true":"false");
+    b.addEventListener("click",function(){S.quota=q[0];paintQuota();});box.appendChild(b);});
+  var n=$("#qnote"),o=S.dayOffset;
+  if(S.quota==="GN")n.textContent="Open to everyone. Booking opens 60 days ahead.";
+  else if(S.quota==="TQ")n.textContent=o<1?"Tatkal for today has closed: it opens the day before the journey. Pick tomorrow or later.":"Tatkal for "+longDate(o)+" opens "+(o===1?"today":"on "+longDate(o-1))+": 10:00 for AC classes, 11:00 for Sleeper and second sitting. Your account must be Aadhaar-verified, it costs more, First AC isn't offered, and a confirmed Tatkal ticket is not refundable.";
+  else if(S.quota==="LD")n.textContent="A few Sleeper berths kept for women travelling alone or with children under 12.";
+  else if(S.quota==="SS")n.textContent="Lower berths kept for men 60 and over, women 45 and over, and pregnant women. One or two passengers.";
+  else n.textContent="Berths for passengers with a railway-issued disability concession card. Have the card's number ready.";
+  if(S.n>maxPax())S.n=maxPax();paintCount();}
+var dlg=$("#pnr-dlg");
+$("#pnr-open").addEventListener("click",function(){$("#pnr-res").textContent="";$("#pnr-in").value=S.pnr||"";if(dlg.showModal)dlg.showModal();else dlg.setAttribute("open","");$("#pnr-in").focus();});
+$("#pnr-close").addEventListener("click",function(){dlg.close?dlg.close():dlg.removeAttribute("open");});
+$("#pnr-form").addEventListener("submit",function(e){e.preventDefault();var v=$("#pnr-in").value.replace(/\D/g,""),r=$("#pnr-res");r.textContent="";
+  if(v.length!==10){r.textContent="A PNR is the 10-digit number at the top of the ticket.";return;}
+  showPnr(v);});
+function showPnr(v){var r=$("#pnr-res"),rec=tripOf(v);r.textContent="";
+  if(!rec){r.textContent="No ticket with that PNR in this concept. It only knows tickets booked here; real PNRs are checked on the official site or by calling 139.";return;}
+  var h=hoursLeft(rec),lines=[["Train",rec.no+" "+rec.name],["Journey",rec.boardName+" → "+byCode(rec.to)[1]+", "+rec.date.split("-").reverse().join("-")+", "+rec.dep],["Status",statusWord(rec)+(rec.refund?" · refunded "+money(rec.refund):"")],["Chart",h<=0?"Train has left":h<=4?"Prepared":"Not prepared yet (about 4 hours before departure)"]];
+  lines.forEach(function(l){var d=el("div");d.appendChild(el("b",null,l[0]+": "));d.appendChild(document.createTextNode(l[1]));r.appendChild(d);});
+  rec.pax.forEach(function(p,i){var d=el("div");d.appendChild(el("b",null,"Passenger "+(i+1)+": "));d.appendChild(document.createTextNode(p.name+(p.st==="CAN"?" · cancelled":" · CNF / "+rec.coach+" / "+p.berth)));r.appendChild(d);});
+  if(h>0&&rec.pax.some(function(p){return p.st==="CNF";})){var b=el("button","btn btn-q","Cancel passengers…");b.type="button";b.style.marginTop="10px";b.addEventListener("click",function(){openCancel(rec.pnr);});r.appendChild(b);}}
+function paintTrips(){var box=$("#trips-list"),trips=lsGet("berth.trips",[]);box.textContent="";if(!trips.length){box.appendChild(el("p",null,"No trips yet. Tickets you book here show up in this list."));return;}
+  [["Upcoming",function(t){return hoursLeft(t)>0;}],["Past",function(t){return hoursLeft(t)<=0;}]].forEach(function(g){var ts=trips.filter(g[1]);if(!ts.length)return;box.appendChild(el("h3",null,g[0]));
+    ts.forEach(function(t){var c=el("div","trip");c.appendChild(el("b",null,"PNR "+t.pnr.slice(0,4)+" "+t.pnr.slice(4,7)+" "+t.pnr.slice(7)+" · "+statusWord(t)));
+      c.appendChild(el("div",null,t.no+" "+t.name));c.appendChild(el("div","small",t.boardName+" → "+byCode(t.to)[1]+" · "+t.date.split("-").reverse().join("-")+" "+t.dep+" · "+CLS[t.cls].name+" "+t.coach+" · "+t.pax.length+(t.pax.length===1?" passenger":" passengers")+(t.refund?" · refunded "+money(t.refund):"")));
+      var a=el("div","dlg-acts"),sb=el("button","linkish","Status");sb.type="button";sb.addEventListener("click",function(){$("#pnr-in").value=t.pnr;openDlg(dlg);showPnr(t.pnr);});a.appendChild(sb);
+      if(hoursLeft(t)>0&&t.pax.some(function(p){return p.st==="CNF";})){var cb=el("button","linkish","Cancel");cb.type="button";cb.addEventListener("click",function(){openCancel(t.pnr);});a.appendChild(cb);}c.appendChild(a);box.appendChild(c);});});}
+$("#trips-open").addEventListener("click",function(){paintTrips();openDlg($("#trips-dlg"));$("#trips-close").focus();});
+$("#trips-close").addEventListener("click",function(){closeDlg($("#trips-dlg"));});
+$("#trips-clear").addEventListener("click",function(){lsSet("berth.trips",[]);lsSet("berth.people",[]);paintTrips();say("Trips and saved passengers forgotten on this device.");});
+$("#cx-close").addEventListener("click",function(){closeDlg($("#cx-dlg"));});
+$("#cx-go").addEventListener("click",function(){var trips=lsGet("berth.trips",[]),rec=trips.filter(function(t){return t.pnr===CX;})[0];if(!rec)return;var ch=$("#cx-list").querySelectorAll("input:checked"),idx=Array.prototype.map.call(ch,function(c){return +c.value;}),r=refundSum(rec,idx);if(!r.ok||!idx.length)return;
+  idx.forEach(function(i){rec.pax[i].st="CAN";});var got=r.refund+r.meals;rec.refund=Math.round(((rec.refund||0)+got)*100)/100;lsSet("berth.trips",trips);
+  closeDlg($("#cx-dlg"));say(idx.length+(idx.length===1?" passenger":" passengers")+" cancelled. Refund "+money(got)+" (concept).");
+  if(cur==="ticket"&&S.pnr===rec.pnr)paintTicket();if($("#trips-dlg").open)paintTrips();});
+
+/* ---------- Hindi ---------- */
+var HI={"Route": "मार्ग", "Train": "ट्रेन", "Passenger": "यात्री", "Pay": "भुगतान", "Ticket": "टिकट", "My trips": "मेरी यात्राएँ", "PNR status": "PNR स्थिति", "Pick the berth, not a preference.": "पसंद नहीं, सीधे बर्थ चुनिए।", "Choose the exact berth from inside the coach, and see the view from it before you pay.": "कोच के अंदर से अपनी सही बर्थ चुनिए, और भुगतान से पहले वहाँ से दृश्य देखिए।", "From": "कहाँ से", "To": "कहाँ तक", "Travelling on": "यात्रा की तारीख", "Quota": "कोटा", "Passengers": "यात्री", "Find trains": "ट्रेनें खोजें", "Today": "आज", "Tomorrow": "कल", "General": "सामान्य", "Tatkal": "तत्काल", "Ladies": "महिला", "Lower berth (senior)": "लोअर बर्थ (वरिष्ठ)", "Divyang": "दिव्यांग", "Every berth, described": "हर बर्थ का पूरा ब्योरा", "Waiting lists in plain numbers": "प्रतीक्षा सूची, सीधे आँकड़ों में", "Where your coach stops": "आपका कोच कहाँ रुकेगा", "Change route or date": "मार्ग या तारीख बदलें", "Trains on this route": "इस मार्ग की ट्रेनें", "Point at a class and its coaches light up on the train.": "किसी श्रेणी पर पॉइंटर ले जाइए, ट्रेन पर उसके कोच चमक उठेंगे।", "Sort by": "क्रम", "Departure": "प्रस्थान", "Arrival": "आगमन", "Fastest": "सबसे तेज़", "Lowest fare": "सबसे कम किराया", "Class": "श्रेणी", "Any class": "कोई भी श्रेणी", "Only with seats": "सिर्फ़ खाली सीट वाली", "Monsoon rain: on": "मानसून बारिश: चालू", "Monsoon rain: off": "मानसून बारिश: बंद", "Back to trains": "ट्रेनों पर वापस", "Choose your berth": "अपनी बर्थ चुनिए", "Choose your seat": "अपनी सीट चुनिए", "Back to the coach": "कोच पर वापस", "Who's travelling?": "कौन यात्रा कर रहा है?", "Boarding at": "यहाँ से चढ़ेंगे", "Full name, as on their photo ID": "पूरा नाम, फ़ोटो पहचान पत्र के अनुसार", "Age": "उम्र", "Gender": "लिंग", "Choose": "चुनें", "Male": "पुरुष", "Female": "महिला", "Transgender": "ट्रांसजेंडर", "Nationality": "राष्ट्रीयता", "India": "भारत", "Other": "अन्य", "Concession": "रियायत", "None": "कोई नहीं", "Veg": "शाकाहारी", "Non-veg": "मांसाहारी", "No meal": "भोजन नहीं", "Fill from saved passengers": "सहेजे गए यात्रियों से भरें", "Review and pay": "जाँचें और भुगतान करें", "Back to passengers": "यात्रियों पर वापस", "Pay with": "भुगतान का तरीका", "UPI app": "UPI ऐप", "Debit or credit card": "डेबिट या क्रेडिट कार्ड", "Net banking": "नेट बैंकिंग", "Wallet": "वॉलेट", "You're on the train": "आपकी सीट पक्की", "Book another journey": "दूसरी यात्रा बुक करें", "Reservation number": "आरक्षण संख्या", "Confirmed": "कन्फ़र्म", "Partly cancelled": "आंशिक रूप से रद्द", "Cancelled": "रद्द", "Coach": "कोच", "Platform": "प्लेटफ़ॉर्म", "Departs": "प्रस्थान", "Paid": "भुगतान किया", "Base fare": "मूल किराया", "Reservation charge": "आरक्षण शुल्क", "Superfast charge": "सुपरफ़ास्ट शुल्क", "Where to stand on the platform": "प्लेटफ़ॉर्म पर कहाँ खड़े हों", "Watch it pull in": "ट्रेन को आते देखें", "Download ticket (PNG)": "टिकट डाउनलोड करें (PNG)", "If you cancel": "अगर आप रद्द करें", "Cancel passengers…": "यात्री रद्द करें…", "Coming back?": "वापसी?", "Book the return": "वापसी बुक करें", "Where's the train? (simulated)": "ट्रेन कहाँ है? (अनुमानित)", "Slide through the journey": "यात्रा में आगे-पीछे खिसकाएँ", "Close": "बंद करें", "Forget trips and saved passengers": "यात्राएँ और सहेजे यात्री मिटाएँ", "Cancel passengers": "यात्री रद्द करें", "Who isn't travelling?": "कौन यात्रा नहीं करेगा?", "Cancel": "रद्द करें", "Keep the ticket": "टिकट रखें", "10-digit PNR": "10 अंकों का PNR", "Check status": "स्थिति देखें", "Status": "स्थिति", "Upcoming": "आने वाली", "Past": "पिछली", "Inside the coach": "कोच के अंदर", "From the platform": "प्लेटफ़ॉर्म से", "Seat view": "सीट से दृश्य", "Door and toilet": "दरवाज़ा और शौचालय", "All levels": "सभी स्तर", "Lower": "नीचे", "Middle": "बीच", "Upper": "ऊपर", "Side": "साइड", "Whole coach": "पूरा कोच", "Depart and watch from the window": "चलिए, खिड़की से देखिए", "Back to the platform": "प्लेटफ़ॉर्म पर वापस", "Move us together": "हमें साथ बैठाएँ", "First AC": "फ़र्स्ट एसी", "AC 2-tier": "एसी 2-टियर", "AC 3-tier": "एसी 3-टियर", "AC 3-economy": "एसी 3-इकोनॉमी", "Sleeper": "स्लीपर", "Executive chair": "एग्ज़ीक्यूटिव चेयर", "AC chair car": "एसी चेयर कार", "Second sitting": "सेकंड सिटिंग", "Lower berth": "लोअर बर्थ", "Middle berth": "मिडिल बर्थ", "Upper berth": "अपर बर्थ", "Side lower": "साइड लोअर", "Side upper": "साइड अपर", "Window seat": "खिड़की वाली सीट", "Middle seat": "बीच की सीट", "Aisle seat": "गलियारे वाली सीट", "Swap stations": "स्टेशन बदलें", "Not running": "नहीं चलती", "Runs daily": "रोज़ चलती है", "Next": "अगला", "Sun": "रवि", "Mon": "सोम", "Tue": "मंगल", "Wed": "बुध", "Thu": "गुरु", "Fri": "शुक्र", "Sat": "शनि"},HIRX=[[/^(\d+) free$/,"$1 खाली"],[/^(\d+) left$/,"$1 बचीं"],[/^Pick (\d+) more (berth|seat)s?$/,"$1 और चुनें"],[/^Walk me to coach (\w+)$/,"मुझे कोच $1 तक ले चलें"],[/^Pay (₹[\d,.]+)$/,"$1 का भुगतान करें"],[/^(\d+) of (\d+) trains\.$/,"$2 में से $1 ट्रेनें।"]],LANG=lsGet("berth.lang","en");
+function hiOf(t){if(HI[t])return HI[t];for(var i=0;i<HIRX.length;i++)if(HIRX[i][0].test(t))return t.replace(HIRX[i][0],HIRX[i][1]);return null;}
+function trNode(n){if(n.parentNode&&/^(SCRIPT|STYLE)$/.test(n.parentNode.nodeName))return;var k=n.__en!=null?n.__en:n.nodeValue,t=k.trim();if(!t)return;var h=hiOf(t);if(n.__en==null&&!h)return;if(n.__en==null)n.__en=k;var v=LANG==="hi"&&h?k.replace(t,h):k;if(n.nodeValue!==v)n.nodeValue=v;}
+function trTree(r){var w=document.createTreeWalker(r,NodeFilter.SHOW_TEXT),n;while((n=w.nextNode()))trNode(n);}
+function setLang(l){LANG=l;lsSet("berth.lang",l);document.documentElement.lang=l==="hi"?"hi":"en";var b=$("#lang-btn");b.textContent=l==="hi"?"English":"हिंदी";b.setAttribute("lang",l==="hi"?"en":"hi");b.setAttribute("aria-label",l==="hi"?"View in English":"हिंदी में देखें (view in Hindi)");trTree(document.body);}
+new MutationObserver(function(ms){if(LANG!=="hi")return;ms.forEach(function(m){if(m.type==="characterData"){var tg=m.target,e=tg.__en;if(e!=null){var t0=e.trim(),h0=hiOf(t0);if(tg.nodeValue===e||tg.nodeValue===e.replace(t0,h0||t0))return;tg.__en=null;}trNode(tg);return;}m.addedNodes.forEach(function(a){if(a.nodeType===3)trNode(a);else if(a.nodeType===1)trTree(a);});});}).observe(document.body,{childList:true,subtree:true,characterData:true});
+$("#lang-btn").addEventListener("click",function(){setLang(LANG==="hi"?"en":"hi");say(LANG==="hi"?"हिंदी चालू। लंबे विवरण अभी अंग्रेज़ी में हैं।":"English on.");});
+if(LANG==="hi")setTimeout(function(){setLang("hi");},0);
+
+/* ---------- boot ---------- */
+paintBoard("from");paintBoard("to");wireStation("from");wireStation("to");paintDates();paintQuota();
+$("#swap").addEventListener("click",function(){var a=S.from;S.from=S.to;S.to=a;paintBoard("from");paintBoard("to");say("Stations swapped.");});
+$("#go-trains").addEventListener("click",function(){var f0=byCode(S.from);G.setBoard(f0);G.setStation(f0);show("trains");paintTrains();G.mode("trains");});
+Array.prototype.forEach.call(document.querySelectorAll("[data-goto]"),function(b){b.addEventListener("click",function(){var g=b.getAttribute("data-goto");S.viewing=false;show(g);if(g==="trains"){G.highlight(null);G.mode("trains");}else G.mode("search");});});
+addEventListener("keydown",function(e){if(e.key==="Escape"&&(S.view==="pov"||S.view==="vest")&&cur==="berth")setView("cut");});
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){paintBoard("from");});
+show("search");
+function lift(){var v=$("#veil");v.classList.add("gone");setTimeout(function(){v.hidden=true;},1300);}
+if(G.ok){G.ready(lift);G.setDir(byCode(S.from),byCode(S.to));G.start(SEEDED["NDLS-BSB"][0].rake,meta(SEEDED["NDLS-BSB"][0]));setTimeout(lift,4000);}else lift();
+})();
+</script>
+</body>
+</html>
