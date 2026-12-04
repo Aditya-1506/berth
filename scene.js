@@ -1,4 +1,4 @@
-/* Berth 3D scene: an Indian station at night, LHB rake, WAP-7-style engine,
+/* Berth 3D scene: an Indian station on a bright day, LHB rake, WAP-7-style engine,
    detailed AC 3-tier / sleeper / 2-tier interiors with a look-around seat view. */
 window.BerthScene = function (X) {
   "use strict";
@@ -64,7 +64,7 @@ window.BerthScene = function (X) {
   scene.add(sun); scene.add(sun.target);
   var lamps = []; for (var li = 0; li < 6; li++) { var pl = new THREE.PointLight(col(0xfff1dc), 2.4, 24, 2); pl.position.set(0, 6.3, li < 3 ? P1Z : P2Z); scene.add(pl); lamps.push(pl); }
   var NIGHT = { top: col(0x04061a), mid: col(0x1c1b3e), hor: col(0xb4583a), hs: col(0x6f74b8), hg: col(0x2a1c14), hi: .35, sc: col(0xff9466), si: .7, fog: col(0x1f1c2e), fd: .0036, lamp: 2.4, exp: 1.15 },
-    DAY = { top: col(0x2a66b8), mid: col(0x6ea3dc), hor: col(0xd9e4ea), hs: col(0xcfe0ff), hg: col(0x6b5a48), hi: 1.05, sc: col(0xfff1dc), si: 2.3, fog: col(0xaec3d6), fd: .0021, lamp: .35, exp: .82 },
+    DAY = { top: col(0x3f8fdc), mid: col(0x8cc4ef), hor: col(0xeef4f2), hs: col(0xe2ecff), hg: col(0x8a7660), hi: 1.25, sc: col(0xfff4e0), si: 2.4, fog: col(0xcfe0ec), fd: .0018, lamp: .25, exp: .9 },
     DUSK = { top: col(0x1b2a5c), mid: col(0x5a5c96), hor: col(0xf08a4a), hs: col(0xa9a2d0), hg: col(0x4a3420), hi: .7, sc: col(0xffa66a), si: 1.4, fog: col(0x6a5a6e), fd: .0028, lamp: 1.4, exp: 1.0 }, dayK = 0, sunUp = .06, rainK = 0;
   function mixP(a, b, k, key) { return a[key].clone ? a[key].clone().lerp(b[key], k) : a[key] + (b[key] - a[key]) * k; }
   api.setTime = function (hm) { var h = typeof hm === "string" ? (+hm.split(":")[0] + hm.split(":")[1] / 60) : (hm == null ? 19.5 : hm);
@@ -87,7 +87,8 @@ window.BerthScene = function (X) {
   var platDry = { r: .82, c: col(0xffffff) };
   api.setRain = function (on) { rainK = on ? 1 : 0; rainG.visible = !!on; M.plat.roughness = on ? .22 : platDry.r; M.plat.color.copy(on ? col(0x9a9a9a) : platDry.c); M.plat.metalness = on ? .15 : 0;
     IM.glass.map = on ? dropT : null; IM.glass.opacity = on ? .35 : .14; IM.glass.needsUpdate = true; M.plat.needsUpdate = true; api.setTime(lastH); };
-  var lastH = 19.5, _st = api.setTime; api.setTime = function (h) { lastH = h; _st(h); };
+  /* bright theme: the station is always shown in daylight, whatever the departure time */
+  var lastH = 10.5, _st = api.setTime; api.setTime = function () { lastH = 10.5; _st(10.5); }; api.setTime();
   var coachLights = []; for (var ci = 0; ci < 3; ci++) { var cl = new THREE.PointLight(col(0xfff4e2), 0, 7.5, 2); scene.add(cl); coachLights.push(cl); }
   var pickLight = new THREE.PointLight(col(0xff6a4a), 0, 4, 2); scene.add(pickLight);
 

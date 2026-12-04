@@ -13,7 +13,7 @@ Berth is a design concept that reimagines how you'd pick a train, a coach and th
 - Concessions, meals, saved passengers, cancellation and refund estimates
 - Compare two trains side by side, Tatkal countdown with one-tap booking (simulated), multi-city trip plan with one timeline
 - Return-journey booking, simulated train tracker, illustrative waitlist odds chart
-- Day/night lighting, monsoon rain, Hindi language switch
+- Bright daytime station with a light theme, monsoon rain, Hindi language switch
 - Downloadable PNG ticket
 
 ## Light on data
