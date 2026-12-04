@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#8fcaf0">
 <title>Berth — concept redesign of Indian Railways booking</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -14,7 +15,7 @@
    COLOUR clear-sky blue, warm paper white, signal-yellow station boards, oxide-maroon livery
    TYPE Archivo Narrow for signage + Mukta for reading (sets Devanagari properly)
    LAYOUT scene fills the screen; one white glass dock per step (left, right), a bottom sheet on phones */
-:root{color-scheme:light;--night:#f6f2e9;--glass:rgba(255,255,255,.9);--glass2:rgba(40,32,20,.045);--line:rgba(40,32,20,.15);--paper:#1f1b16;--dim:#4d473e;--mute:#6b645a;--signal:#F2B705;--sigtx:#8a5800;--card:#FFFDF7;--ink:#1d1a17;--oxide:#B83A28;--go:#1d7f4b;--hold:#9a6200;--wl:#b8382a;--bad:#b3261e;--sans:"Mukta",system-ui,-apple-system,"Segoe UI",sans-serif;--cond:"Archivo Narrow","Arial Narrow","Mukta",system-ui,sans-serif}
+:root{color-scheme:light;--night:#f6f2e9;--glass:rgba(255,255,255,.9);--glass2:rgba(40,32,20,.045);--line:rgba(40,32,20,.15);--paper:#1f1b16;--dim:#4d473e;--mute:#6b645a;--signal:#F2B705;--sigtx:#8a5800;--card:#FFFDF7;--ink:#1d1a17;--oxide:#B83A28;--go:#17703f;--hold:#9a6200;--wl:#b8382a;--bad:#b3261e;--sans:"Mukta",system-ui,-apple-system,"Segoe UI",sans-serif;--cond:"Archivo Narrow","Arial Narrow","Mukta",system-ui,sans-serif}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{height:100%;margin:0;overflow:hidden}
@@ -24,6 +25,15 @@ p{margin:0}
 button{font:inherit;color:inherit}
 :focus-visible{outline:2px solid #1f5fbf;outline-offset:2px}
 h1[tabindex="-1"]:focus,h2[tabindex="-1"]:focus{outline:none}
+/* touch targets: at least 32px tall for links and buttons, larger checkboxes (design-guidelines audit) */
+.linkish,.back{display:inline-flex;align-items:center;min-height:32px}
+input[type=checkbox],input[type=radio]{width:18px;height:18px;accent-color:#1f1b16;flex:none}
+#q-sel{font:500 14px var(--sans);min-height:34px;padding:4px 8px;border:1px solid rgba(40,32,20,.25);border-radius:4px;background:#fff;color:var(--paper);margin-left:4px}
+.tracker input[type=range]{height:28px}
+button,a,select,label,input{touch-action:manipulation;-webkit-tap-highlight-color:rgba(242,183,5,.25)}
+.tl-t,.f-price,.tk-v,.tk-fare,.tk-pnr b,.d7b b,.big-odds b,.date .dd{font-variant-numeric:tabular-nums}
+.skip{position:fixed;left:12px;top:-60px;z-index:50;background:#1f1b16;color:#fff;padding:10px 14px;border-radius:4px;font-weight:600}.skip:focus{top:12px}
+
 #gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;z-index:0}
 #tags{position:fixed;inset:0;pointer-events:none;z-index:2;overflow:hidden}
 .tag{position:absolute;left:0;top:0;white-space:nowrap;font:600 13px/1 var(--cond);letter-spacing:.02em;padding:6px 9px;background:rgba(255,255,255,.94);border:1px solid rgba(40,32,20,.35);box-shadow:0 2px 8px rgba(0,0,0,.15);color:var(--paper);border-radius:3px;will-change:transform}
@@ -62,7 +72,7 @@ h1[tabindex="-1"]:focus,h2[tabindex="-1"]:focus{outline:none}
 .boards{position:relative;display:grid;gap:10px;margin-top:22px}
 .board{background:var(--signal);color:var(--ink);border:3px solid var(--ink);box-shadow:0 0 0 1px rgba(160,110,0,.35),0 8px 22px rgba(60,40,0,.14);padding:10px 64px 9px 14px;position:relative}
 .board:focus-within{box-shadow:0 0 0 3px #1f5fbf}
-.b-role{font:600 13.5px var(--cond);color:rgba(29,26,23,.65)}
+.b-role{font:600 13.5px var(--cond);color:rgba(29,26,23,.8)}
 .b-hi{font-weight:600;font-size:18px;line-height:1.2;min-height:1.2em}
 .board input{width:100%;background:transparent;border:0;padding:0;margin:0;font:700 clamp(24px,3vw,32px)/1.05 var(--cond);text-transform:uppercase;color:var(--ink)}
 .board input:focus{outline:0}
@@ -139,7 +149,7 @@ fieldset.pax legend{font:600 14.5px var(--cond);color:var(--paper);padding:0 6px
 .tk-est{font-size:12px;color:#6b655c;margin-top:4px}
 .bay.cabin{border-color:rgba(160,110,0,.45)}
 .seatrow{padding:14px 3px 4px}
-.seatrow .b{width:30px;height:20px}
+.seatrow .b{width:30px;height:24px}
 .tfilters{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end;margin-top:12px}
 .tfilters label{display:grid;gap:4px;font:600 13.5px var(--cond);color:var(--dim)}
 .tfilters select{font:500 15px var(--sans);padding:7px 9px;border-radius:4px;border:1px solid rgba(40,32,20,.25);background:#fff;color:var(--paper);min-height:40px}
@@ -251,11 +261,6 @@ svg.wlc .dot{fill:var(--paper);stroke:var(--signal);stroke-width:2.5}
 .chip[disabled]{opacity:.4;cursor:not-allowed}
 .sep{width:1px;height:26px;background:var(--line);margin:0 4px}
 .hint{font-size:13.5px;color:var(--paper);text-shadow:0 0 4px #fff,0 0 10px #fff;font-weight:500;flex-basis:100%;margin-top:2px}
-.ctabs{display:flex;gap:6px;flex-wrap:wrap;margin-top:16px}
-.ctab{border:1px solid var(--line);background:var(--glass2);padding:6px 12px;cursor:pointer;border-radius:4px;font:600 16px/1.25 var(--cond);min-height:44px}
-.ctab small{display:block;font:400 12.5px var(--sans);color:var(--mute)}
-.ctab[aria-pressed=true]{background:var(--paper);color:#fff;border-color:var(--paper)}
-.ctab[aria-pressed=true] small{color:rgba(255,255,255,.78)}
 .detail{margin-top:18px;border-top:1px solid var(--line);padding-top:16px}
 .d-berth{font:700 30px/1 var(--cond)}
 .d-type{color:var(--sigtx);font-weight:600;margin-top:4px}
@@ -274,7 +279,7 @@ svg.wlc .dot{fill:var(--paper);stroke:var(--signal);stroke-width:2.5}
 .bay-main{display:flex;gap:3px}
 .stack{display:grid;gap:3px}
 .aisle{height:6px;border-top:1px dashed rgba(40,32,20,.22)}
-.b{width:34px;height:23px;border:1px solid rgba(40,60,90,.3);background:#dbe6f2;color:#1d1a17;cursor:pointer;font:600 11.5px/1 var(--cond);display:grid;place-items:center;border-radius:2px;padding:0}
+.b{width:34px;height:26px;border:1px solid rgba(40,60,90,.3);background:#dbe6f2;color:#1d1a17;cursor:pointer;font:600 11.5px/1 var(--cond);display:grid;place-items:center;border-radius:2px;padding:0}
 .b small{font-size:9px;opacity:.75}
 .b.w{width:50px}
 .b[data-s=free]:hover,.b[data-s=free]:focus-visible{background:var(--signal)}
@@ -349,10 +354,49 @@ body.nogl #gl{background:#cfe8f6 url("data:image/svg+xml,%3Csvg xmlns='http://ww
   .hint{display:none}
   .tk-seat{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+/* touch screens: 44px targets; phones: chips sit below the two-row header */
+.tcut{margin-top:16px}
+.tc-row{position:relative;display:flex;align-items:flex-end;gap:3px;overflow-x:auto;padding:4px 2px 8px;scrollbar-width:thin}
+.tc-o{flex:none;width:24px;height:34px;border-radius:3px;background:rgba(40,32,20,.09);font:600 10.5px var(--cond);color:var(--dim);display:grid;place-items:center;writing-mode:vertical-rl;overflow:hidden}
+.tc-o.eng{width:34px;background:var(--oxide);border-radius:12px 3px 3px 3px}
+.tc-c{flex:none;display:grid;gap:5px;justify-items:start;padding:6px 7px;border:1px solid var(--line);border-radius:5px;background:#fff;cursor:pointer;font:inherit;color:var(--paper);text-align:left}
+.tc-c:hover{border-color:rgba(40,32,20,.4)}
+.tc-c[aria-pressed=true]{border-color:var(--paper);box-shadow:0 0 0 2px var(--paper)}
+.tc-g{display:grid;grid-auto-rows:5px;gap:1px;padding:3px;background:#efe9dc;border-radius:2px;border-top:3px solid #c9bfa8}
+.tc-g i{display:block;width:5px;height:5px;border-radius:1px;background:#cdc5b5}
+.tc-g i.f{background:#8fd0aa}.tc-g i.fk{background:var(--go)}.tc-g i.x{visibility:hidden}
+.tc-l{font:500 12.5px var(--sans);white-space:nowrap}.tc-l b{font:700 14px var(--cond);margin-right:3px}
+.tc-best{font:700 11.5px var(--cond);background:var(--signal);color:#1f1b16;padding:1px 6px;border-radius:3px}
+.tc-key{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--dim);margin-top:2px}.tc-key i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.jm-w{position:relative;margin-top:12px}
+.jm-line{position:absolute;left:73px;top:15px;bottom:15px;width:3px;background:rgba(40,32,20,.12);border-radius:2px}
+.jm-fill{position:absolute;inset:0;background:var(--oxide);transform-origin:top;transform:scaleY(0);transition:transform .2s linear}
+.jm{list-style:none;margin:0;padding:0}
+.jm li{display:grid;grid-template-columns:56px 1fr;gap:34px;padding:5px 0;position:relative;opacity:.3;transform:translateX(6px);transition:opacity .45s,transform .45s}
+.jm li[data-on]{opacity:1;transform:none}
+.jm li::before{content:"";position:absolute;left:68px;top:9px;width:9px;height:9px;border-radius:50%;background:#fff;border:2px solid var(--oxide)}
+.jm li.end::before{left:66px;top:7px;width:13px;height:13px;background:var(--oxide)}
+.jm-t{font:600 14px var(--cond);text-align:right;font-variant-numeric:tabular-nums;padding-top:2px}
+.jm-n b{font:600 15px var(--cond);display:block}.jm-n small{color:var(--mute);font-size:12.5px}
+.jm-train{position:absolute;left:64px;top:15px;width:21px;height:21px;margin-top:-10px;border-radius:50%;background:var(--signal);border:2px solid var(--ink);box-shadow:0 0 0 3px rgba(242,183,5,.3);z-index:1;transition:top .2s}
+.porthole{float:right;margin:2px 0 10px 16px;width:116px;text-align:center}
+.porthole img{display:block;width:116px;height:116px;border-radius:50%;object-fit:cover;object-position:50% 50%;border:5px solid #fff;box-shadow:0 0 0 2px var(--paper),0 6px 16px rgba(30,40,60,.25);animation:look 16s ease-in-out infinite alternate}
+@keyframes look{from{object-position:15% 50%}to{object-position:85% 50%}}
+.porthole figcaption{font:600 12.5px/1.25 var(--cond);color:var(--dim);margin-top:7px}
+@media (max-width:760px){.porthole{width:84px;margin-left:10px}.porthole img{width:84px;height:84px;border-width:4px}}
+@media (pointer:coarse){.chip,.chip.sm,.btn-q,.tc-c,.pnr-open,.date,.d7b{min-height:44px}.linkish,.back{min-height:40px}.b{height:32px}.seatrow .b{height:30px}.tfilters select,#q-sel{font-size:16px}}
+@media (max-width:760px){.chips{top:calc(98px + env(safe-area-inset-top,0px))}}
+.screen[data-live] .dock{animation:dockin .35s ease-out both}
+@keyframes dockin{from{opacity:0}to{opacity:1}}
+.train{animation:rise .45s cubic-bezier(.2,.8,.2,1) both}
+.train:nth-child(2){animation-delay:.05s}.train:nth-child(3){animation-delay:.1s}.train:nth-child(4){animation-delay:.15s}.train:nth-child(5){animation-delay:.2s}.train:nth-child(n+6){animation-delay:.25s}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.btn:active{transform:scale(.97)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
+<a class="skip" href="#main" id="skip">Skip to the booking form</a>
 <canvas id="gl" aria-label="3D view of the train and platform"></canvas>
 <div id="tags" aria-hidden="true"></div>
 <div id="tip" hidden></div>
@@ -375,7 +419,7 @@ body.nogl #gl{background:#cfe8f6 url("data:image/svg+xml,%3Csvg xmlns='http://ww
   </div>
 </header>
 
-<main>
+<main id="main">
 <section class="screen" id="s-search" aria-labelledby="h-search">
   <div class="dock left">
     <h1 id="h-search">Pick the berth, not a preference.</h1>
@@ -455,6 +499,7 @@ body.nogl #gl{background:#cfe8f6 url("data:image/svg+xml,%3Csvg xmlns='http://ww
 <section class="screen" id="s-pax" aria-labelledby="h-pax">
   <div class="dock right">
     <button class="back" type="button" id="pax-back">Back to the coach</button>
+    <figure class="porthole" id="win-pax" hidden><img alt=""><figcaption></figcaption></figure>
     <h2 id="h-pax">Who's travelling?</h2>
     <p class="route" id="pax-route"></p>
     <form class="form" id="pax-form" novalidate>
@@ -474,6 +519,7 @@ body.nogl #gl{background:#cfe8f6 url("data:image/svg+xml,%3Csvg xmlns='http://ww
 <section class="screen" id="s-pay" aria-labelledby="h-pay">
   <div class="dock right">
     <button class="back" type="button" id="pay-back">Back to passengers</button>
+    <figure class="porthole" id="win-pay" hidden><img alt=""><figcaption></figcaption></figure>
     <h2 id="h-pay">Review and pay</h2>
     <div id="pay-sum"></div>
     <fieldset class="paym" id="paym"><legend>Pay with</legend>
@@ -839,6 +885,9 @@ function paintChips(){
   var hint=S.view==="vest"?"The end of coach "+S.coach+": Western and Indian toilets either side, a washbasin, and the doors. Drag to look around.":S.view==="pov"?"You're sitting in "+u+" "+S.berth+". Drag to look around, scroll to zoom, click another free "+u+" to move.":S.view==="plat"?"Coach "+S.coach+" as you'd see it standing on platform 1. Drag to walk along it.":"Roof and wall lifted off. Point at a "+u+" to light it up, click to choose it"+(S.n>1?" (pick "+S.n+")":"")+".";
   box.appendChild(el("p","hint",hint));
 }
+var WIN={k:null,src:null};
+function snapWindow(){var k=S.train?S.train.no+S.coach+S.picks[0]+S.dayOffset:"";if(WIN.k!==k){WIN.k=k;WIN.src=(G.ok&&G.snapPov&&S.picks.length)?G.snapPov(S.coach,S.picks[0],480,240):null;}
+  ["#win-pax","#win-pay"].forEach(function(q){var f=$(q);f.hidden=!WIN.src;if(!WIN.src)return;var im=f.querySelector("img");im.src=WIN.src;im.alt="The view from "+U(S.cls)+" "+S.picks[0]+" in coach "+S.coach;f.querySelector("figcaption").textContent="Your view from "+U(S.cls)+" "+S.picks[0];});}
 function paintBerthScreen(){
   var tr=S.train,cls=S.cls,info=infoOn(tr,cls,S.dayOffset),rl=$("#berth-route");
   rl.textContent="Train "+tr.no+" ";rl.appendChild(el("b",null,tr.name));rl.appendChild(document.createTextNode(", "+CLS[cls].name+", "+longDate(S.dayOffset)+", departs "+tr.dep));
@@ -848,16 +897,30 @@ function paintBerthScreen(){
   if(info.state==="wl"){body.appendChild(waitPanel(info));paintChips();G.mode("trains");G.highlight(cls,function(){return"WL "+info.wl;},"wl");refit();return;}
   if(info.state==="rac"){body.appendChild(racPanel(info));paintChips();G.mode("trains");G.highlight(cls,function(){return"RAC";});refit();return;}
   var coaches=coachesOf(tr,cls);if(!S.coach)S.coach=coaches[0];
-  var tabs=el("div","ctabs");tabs.setAttribute("role","group");tabs.setAttribute("aria-label","Coaches in this class");
-  coaches.forEach(function(c){var map=occupancy(tr,cls,c,S.dayOffset),free=0;for(var n in map)if(map[n]==="free")free++;
-    var b=el("button","ctab");b.type="button";b.setAttribute("aria-pressed",c===S.coach?"true":"false");b.appendChild(document.createTextNode(c));b.appendChild(el("small",null,free+" free"));
-    b.addEventListener("click",function(){if(S.picks.length)say("Picks cleared: all of a booking's "+U(cls)+"s are in one coach here.");S.coach=c;S.berth=null;S.picks=[];S.viewing=false;paintBerthScreen();});tabs.appendChild(b);});
-  body.appendChild(tabs);
+  body.appendChild(trainCut(tr,cls,coaches));
   var det=el("div","detail");det.id="detail";body.appendChild(det);
   body.appendChild(CLS[cls].seat?seatPlan():coachPlan());
   paintDetail();paintChips();
   if(S.view==="pov"&&!S.berth)S.view="cut";G.enterCoach(S.coach,cls,occupancy(tr,cls,S.coach,S.dayOffset),S.view==="vest"?"cut":S.view);if(S.view==="vest")G.vestibule();G.setPicked(S.picks);refit();
 }
+function trainCut(tr,cls,coaches){
+  var c=CLS[cls],key=c.seat?"W":"LB",kw=c.seat?"window":"lower",nb=Math.ceil(c.berths/c.per),stats={},best=null,sel=null;
+  coaches.forEach(function(cc){var map=occupancy(tr,cls,cc,S.dayOffset),f=0,k=0;for(var n in map)if(map[n]==="free"){f++;if(berthType(+n,cls)===key)k++;}stats[cc]={map:map,f:f,k:k};if(!best||k>stats[best].k||(k===stats[best].k&&f>stats[best].f))best=cc;});
+  var w=el("div","tcut");w.appendChild(el("div","plan-h","The whole train, cut open. Front on the left; "+c.name+" coaches are lit up."));
+  var row=el("div","tc-row");row.setAttribute("role","group");row.setAttribute("aria-label","Coaches in this class, front of the train first");
+  tr.rake.forEach(function(cc){var st=stats[cc];
+    if(!st){var o=el("div","tc-o"+(cc==="ENG"?" eng":""),cc==="ENG"?"":cc);o.setAttribute("aria-hidden","true");row.appendChild(o);return;}
+    var b=el("button","tc-c");b.type="button";b.setAttribute("aria-pressed",cc===S.coach?"true":"false");if(cc===S.coach)sel=b;
+    var g=el("div","tc-g");g.style.gridTemplateColumns="repeat("+nb+",5px)";g.setAttribute("aria-hidden","true");
+    for(var r0=0;r0<c.per;r0++)for(var bay=0;bay<nb;bay++){var n=bay*c.per+r0+1,i=el("i");i.className=n>c.berths?"x":st.map[n]!=="free"?"":berthType(n,cls)===key?"fk":"f";g.appendChild(i);}
+    b.appendChild(g);var lb=el("span","tc-l");lb.appendChild(el("b",null,cc));lb.appendChild(document.createTextNode(st.f+" free · "+st.k+" "+kw));b.appendChild(lb);
+    var top=cc===best&&coaches.length>1&&st.k>0;if(top)b.appendChild(el("span","tc-best","Most "+kw+"s free"));
+    b.setAttribute("aria-label","Coach "+cc+": "+st.f+" free, "+st.k+" "+kw+" "+U(cls)+"s free"+(top?", the most on this train":""));
+    b.addEventListener("click",function(){if(cc===S.coach)return;if(S.picks.length)say("Picks cleared: all of a booking's "+U(cls)+"s are in one coach here.");S.coach=cc;S.berth=null;S.picks=[];S.viewing=false;paintBerthScreen();say("Coach "+cc+": "+st.f+" free.");});
+    row.appendChild(b);});
+  w.appendChild(row);var k=el("div","tc-key");[["var(--go)","Free "+kw+" "+U(cls)],["#8fd0aa","Other free"],["#cdc5b5","Taken"]].forEach(function(x){var s=el("span"),i=el("i");i.style.background=x[0];s.appendChild(i);s.appendChild(document.createTextNode(x[1]));k.appendChild(s);});w.appendChild(k);
+  if(sel)setTimeout(function(){row.scrollLeft=Math.max(0,sel.offsetLeft-row.clientWidth/2+sel.offsetWidth/2);},0);
+  return w;}
 function dayStrip(tr,cls){var w=el("div","days7"),best=null;w.appendChild(el("div","plan-h",CLS[cls].name+" on the next 8 days"));var row=el("div","d7");
   for(var o=0;o<8;o++)(function(o){var i=infoOn(tr,cls,o),d=dateFor(o),b=el("button","d7b "+i.state);b.type="button";b.setAttribute("aria-pressed",o===S.dayOffset?"true":"false");
     b.appendChild(el("span",null,(o===0?"Today":DOW[d.getDay()])+" "+d.getDate()));b.appendChild(el("b",null,shortState(i)));b.setAttribute("aria-label",longDate(o)+": "+shortState(i));
@@ -920,7 +983,7 @@ function paintDetail(){
   swapHint(pane);var acts=el("div","d-acts");
   if(G.ok&&S.berth){var v=el("button","btn btn-q",S.view==="pov"?"Back to the cutaway":"Sit in "+u+" "+S.berth+": seat view");v.type="button";v.addEventListener("click",function(){setView(S.view==="pov"?"cut":"pov");});acts.appendChild(v);}
   var left=S.n-S.picks.length,fare=S.train.cls[cls].fare*S.n,go=el("button","btn",left>0?(S.picks.length?"Pick "+left+" more "+u+(left>1?"s":""):"Pick "+(S.n>1?S.n+" "+u+"s":"a "+u)+" to continue"):S.n===1?"Take "+u+" "+S.picks[0]+" for "+money(fare):"Take these "+S.n+" "+u+"s for "+money(fare));
-  go.type="button";if(left>0)go.disabled=true;go.addEventListener("click",function(){show("pax");paintPax();});acts.appendChild(go);
+  go.type="button";if(left>0)go.disabled=true;go.addEventListener("click",function(){snapWindow();show("pax");paintPax();});acts.appendChild(go);
   pane.appendChild(acts);
 }
 function wlChart(info){var ds=[30,21,14,10,7,5,3,2,1],f=function(d){return .35+.65*Math.min(d,30)/30;},cur=Math.max(1,S.dayOffset),fc=f(cur),pts=ds.map(function(d){return[d,Math.max(.02,Math.min(.97,info.odds/10*f(d)/fc))];});
@@ -995,12 +1058,22 @@ function cxSum(){var rec=tripOf(CX),ch=$("#cx-list").querySelectorAll("input:che
 function trackStops(){var sg=segment(S.train);if(!sg)return null;var bd=boardStop(),a=sg.a;if(bd)for(var i=sg.a;i<sg.b;i++)if(sg.all[i].code===bd.code)a=i;var st=sg.all.slice(a,sg.b+1),d0=st[0].day,m0=mins(st[0].dep);
   return st.map(function(x,i){return{n:x.name,depS:x.dep,arr:i===0||x.arr==="-"?null:(x.day-d0)*1440+mins(x.arr)-m0,dep:i===st.length-1||x.dep==="-"?null:(x.day-d0)*1440+mins(x.dep)-m0};});}
 function whereAt(st,m){if(m<0)return"Not started. Leaves "+st[0].n+" in "+hm(-m)+".";for(var i=1;i<st.length;i++){var s=st[i],p=st[i-1];if(m<s.arr)return"Between "+p.n+" and "+s.n+". Left "+p.n+" "+hm(m-p.dep)+" ago; "+s.n+" in "+hm(s.arr-m)+".";if(s.dep==null)return"Arrived at "+s.n+".";if(m<s.dep)return"Stopped at "+s.n+", leaves in "+hm(s.dep-m)+".";}return"Arrived.";}
+var JM=null;
+function journeyMap(tr){var st=trackStops(),sg=segment(tr);if(!st||!sg)return null;var bd=boardStop(),a=sg.a;if(bd)for(var i=sg.a;i<sg.b;i++)if(sg.all[i].code===bd.code)a=i;var raw=sg.all.slice(a,sg.b+1),d0=raw[0].day;
+  var w=el("div","panel jmap");w.appendChild(el("h3",null,"Your journey"));w.appendChild(el("p","small",raw.length+" stops from "+raw[0].name+" to "+raw[raw.length-1].name+". Scroll to follow the route; the yellow dot is the train."));
+  var wr=el("div","jm-w"),ln=el("div","jm-line"),fl=el("div","jm-fill"),tn=el("b","jm-train"),ol=el("ol","jm"),lis=[];ln.appendChild(fl);tn.setAttribute("aria-hidden","true");
+  raw.forEach(function(x,i){var end=i===0||i===raw.length-1,li=el("li",end?"end":""),n=el("span","jm-n");li.appendChild(el("span","jm-t",i===0?x.dep:x.arr));n.appendChild(el("b",null,x.name));
+    n.appendChild(el("small",null,x.code+(i===0?" · you board":i===raw.length-1?" · you get off":halt(x)?" · "+halt(x)+" halt":"")+(x.day>d0?" · day "+(x.day-d0+1):"")));li.appendChild(n);ol.appendChild(li);lis.push(li);});
+  wr.appendChild(ln);wr.appendChild(ol);wr.appendChild(tn);w.appendChild(wr);
+  var y=function(i){return lis[i].offsetTop+15;},pos=function(m){var t;if(m<=0)t=y(0);else{t=y(lis.length-1);for(var i=1;i<st.length;i++){var p=st[i-1];if(m<st[i].arr){var a0=p.dep==null?0:p.dep;t=y(i-1)+(y(i)-y(i-1))*Math.max(0,Math.min(1,(m-a0)/(st[i].arr-a0)));break;}if(st[i].dep!=null&&m<st[i].dep){t=y(i);break;}}}tn.style.top=t+"px";};
+  var draw=function(){var dk=w.closest(".dock");if(!dk)return;var r=wr.getBoundingClientRect(),db=dk.getBoundingClientRect(),p=reduce?1:Math.max(0,Math.min(1,(db.bottom-70-r.top)/r.height));fl.style.transform="scaleY("+p+")";lis.forEach(function(li){if(reduce||li.offsetTop+15<=p*r.height+1)li.setAttribute("data-on","");else li.removeAttribute("data-on");});};
+  JM={pos:pos,draw:draw,el:w};return w;}
 function trackerPanel(){var w=el("div","panel tracker"),st=trackStops();w.appendChild(el("h3",null,"Where's the train? (simulated)"));if(!st){w.appendChild(el("p",null,"No stop list for this train in the concept."));return w;}
   var bd=boardStop(),d=dateFor(S.dayOffset+rday(bd)),tm=st[0].depS.split(":");d.setHours(+tm[0],+tm[1],0,0);var tot=st[st.length-1].arr,now=(Date.now()-d.getTime())/6e4;
   var live=el("p",null,"Right now: "+whereAt(st,now));w.appendChild(live);
   var bar=el("div","trk"),dots=[];st.forEach(function(x,i){var dt=el("i");dt.style.left=(x.arr==null?0:x.arr/tot*100)+"%";dt.title=x.n;bar.appendChild(dt);dots.push(dt);});var tn=el("b");bar.appendChild(tn);w.appendChild(bar);
   var lab=el("label",null,"Slide through the journey"),rg=el("input");rg.type="range";rg.min=0;rg.max=tot;rg.step=5;rg.value=Math.max(0,Math.min(tot,now));lab.appendChild(rg);w.appendChild(lab);var out=el("p","small");out.setAttribute("aria-live","polite");w.appendChild(out);
-  var upd=function(){var m=+rg.value,c=new Date(d.getTime()+m*6e4);tn.style.left=(m/tot*100)+"%";out.textContent=DOW[c.getDay()]+" "+pad(c.getHours())+":"+pad(c.getMinutes())+" · "+whereAt(st,m);};rg.addEventListener("input",upd);upd();
+  var upd=function(){var m=+rg.value,c=new Date(d.getTime()+m*6e4);tn.style.left=(m/tot*100)+"%";if(JM&&JM.el.isConnected)JM.pos(m);out.textContent=DOW[c.getDay()]+" "+pad(c.getHours())+":"+pad(c.getMinutes())+" · "+whereAt(st,m);};rg.addEventListener("input",upd);upd();
   w.appendChild(el("p","qnote","Worked out from the timetable, assuming the train runs on time. Live running positions aren't available to this concept."));return w;}
 function paintTicket(){
   var tr=S.train,cls=S.cls,c=CLS[cls],f=byCode(S.from),t=byCode(S.to),nb=Math.ceil(c.berths/c.per),u=U(cls),Uu=Uc(cls),F=fareParts(),box=$("#ticket-body");box.textContent="";
@@ -1038,12 +1111,13 @@ function paintTicket(){
   else rows=[["More than 48 hours before departure","Refund "+mul(fare0-cg(flat))],["48 to 12 hours before","Refund "+mul(fare0-Math.max(cg(flat),fare0*.25))],["12 to 4 hours before (until the chart)","Refund "+mul(fare0-Math.max(cg(flat),fare0*.5))],["After the chart is prepared","No refund on a confirmed ticket"]];
   rows.forEach(function(rr){var tr2=el("tr");tr2.appendChild(el("td",null,rr[0]));tr2.appendChild(el("td",null,rr[1]));tb.appendChild(tr2);});rf.appendChild(tb);
   rf.appendChild(el("p","qnote","Cancellation charge per passenger: ₹"+flat+(c.ac?" + GST":"")+" flat, or 25% / 50% of the fare in the last two windows, whichever is more. You can cancel some passengers and keep the rest. The convenience fee and insurance are not refunded."));
-  box.appendChild(trackerPanel());
+  JM=null;var jm=journeyMap(tr);if(jm)box.appendChild(jm);box.appendChild(trackerPanel());
   var rtn=el("div","panel");rtn.appendChild(el("h3",null,"Coming back?"));var rd=Math.min(7,S.dayOffset+rday(boardStop())+plusDays(tr)+1);rtn.appendChild(el("p",null,"Same "+S.n+(S.n===1?" passenger":" passengers")+", "+t[1]+" to "+f[1]+". Suggested date: "+longDate(rd)+", the day after you arrive."));
   var rb=el("button","btn","Book the return");rb.type="button";rb.addEventListener("click",function(){var a=S.from;S.from=S.to;S.to=a;S.board=null;S.dayOffset=rd;S.picks=[];S.berth=null;S.coach=null;paintBoard("from");paintBoard("to");paintDates();var f0=byCode(S.from);G.setBoard(f0);G.setStation(f0);show("trains");paintTrains();G.mode("trains");say("Return trip: "+byCode(S.from)[1]+" to "+byCode(S.to)[1]+", "+longDate(rd)+".");});rtn.appendChild(rb);box.appendChild(rtn);
   var cxb=el("button","btn btn-q","Cancel passengers…");cxb.type="button";cxb.style.marginTop="12px";cxb.disabled=statusWord(REC)==="Cancelled";cxb.addEventListener("click",function(){openCancel(S.pnr);});rf.appendChild(cxb);
   box.appendChild(rf);
   G.ticket(S.coach,g0,nb);refit();
+  if(JM){var dk=$("#s-ticket .dock");if(!dk._jmL){dk._jmL=1;dk.addEventListener("scroll",function(){if(JM)JM.draw();},{passive:true});addEventListener("resize",function(){if(JM)JM.draw();});}JM.draw();}
 }
 function paintPay(){var F=fareParts(),tr=S.train,b=$("#pay-sum"),bd=boardStop();b.textContent="";
   var rows=[["Train",tr.no+" "+tr.name],["Journey",(bd?bd.name:byCode(S.from)[1])+" → "+byCode(S.to)[1]+", "+longDate(S.dayOffset+rday(bd))+", "+(bd?bd.dep:tr.dep)],["Class",CLS[S.cls].name+", coach "+S.coach],[Uc(S.cls)+(S.n>1?"s":""),S.picks.join(", ")],["Passengers",S.paxes.map(function(p){return p.name+(F.mealOne?" ("+MEALW[p.meal||"none"].toLowerCase()+")":"");}).join(", ")],["Total",money(F.total)]];
@@ -1092,7 +1166,7 @@ $("#pax-form").addEventListener("submit",function(e){e.preventDefault();if(!S.tr
     else if(S.quota==="SS"&&!(age>=60||(gen==="F"&&age>=45))){err=who+"the lower-berth quota is for men 60 and over and women 45 and over.";fld=s.querySelector(".px-age");}
     else out.push({name:name,age:age,gen:gen,nat:s.querySelector(".px-nat").value,berth:S.picks[i],meal:s.querySelector(".px-meal")?s.querySelector(".px-meal").value:"none",conc:s.querySelector(".px-conc")?s.querySelector(".px-conc").value:""});}
   if(!err&&mob&&!/^[6-9]\d{9}$/.test(mob)){err="Mobile numbers are 10 digits and start with 6, 7, 8 or 9. Or leave it blank.";fld=$("#px-mob");}
-  $("#px-err").textContent=err;if(err){fld.focus();return;}
+  if(err)err=err.charAt(0).toUpperCase()+err.slice(1);$("#px-err").textContent=err;if(err){fld.focus();return;}
   if($("#px-save").checked){var ppl=lsGet("berth.people",[]);out.forEach(function(p){ppl=ppl.filter(function(q){return q.name.toLowerCase()!==p.name.toLowerCase();});ppl.unshift({name:p.name,age:p.age,gen:p.gen,nat:p.nat});});lsSet("berth.people",ppl.slice(0,12));}
   S.paxes=out;S.pax=out[0];S.ins=$("#px-ins").checked;S.up=$("#px-up").checked;S.board=$("#board-wrap").hidden?S.from:$("#px-board").value;if(tqWait()){saveTq();return;}show("pay");paintPay();});
 function paintCount(){$("#pc-n").textContent=S.n;$("#pc-minus").disabled=S.n<=1;$("#pc-plus").disabled=S.n>=maxPax();$("#pc-max").textContent="Up to "+maxPax()+" on one ticket"+(S.quota==="TQ"?" in Tatkal":S.quota==="SS"?" in this quota":"")+".";}
@@ -1187,7 +1261,7 @@ function paintTq(){var P=lsGet("berth.tatkal",null),bar=$("#tq-bar");if(tqTimer)
   tick();if(!(P.sim||P.opens<=Date.now()))tqTimer=setInterval(tick,1000);}
 function bookTq(P){var tr=trainsFor(P.from,P.to).filter(function(x){return x.no===P.no;})[0];if(!tr){say("That train isn't in the list any more.");return;}
   S.from=P.from;S.to=P.to;S.dayOffset=offOfIso(P.date);S.quota="TQ";S.train=tr;S.cls=P.cls;S.coach=P.coach;S.picks=P.picks.slice();S.berth=S.picks[0];S.paxes=P.paxes;S.pax=P.paxes[0];S.n=P.n;S.ins=P.ins;S.up=P.up;S.board=P.board;
-  paintBoard("from");paintBoard("to");paintDates();paintQuota();G.setRake(tr.rake,meta(tr));lsSet("berth.tatkal",null);paintTq();show("pay");paintPay();say("Everything's filled in. Check the total and pay.");}
+  paintBoard("from");paintBoard("to");paintDates();paintQuota();G.setRake(tr.rake,meta(tr));lsSet("berth.tatkal",null);paintTq();snapWindow();show("pay");paintPay();say("Everything's filled in. Check the total and pay.");}
 
 /* ---------- multi-city plan ---------- */
 function legOf(tr){var o=S.dayOffset,d=dateFor(o),dm=mins(tr.dep);d.setHours(Math.floor(dm/60),dm%60,0,0);var a=new Date(d.getTime());a.setDate(a.getDate()+plusDays(tr));var am=mins(tr.arr);a.setHours(Math.floor(am/60),am%60,0,0);
@@ -1249,6 +1323,7 @@ $("#go-trains").addEventListener("click",function(){var f0=byCode(S.from);G.setB
 Array.prototype.forEach.call(document.querySelectorAll("[data-goto]"),function(b){b.addEventListener("click",function(){var g=b.getAttribute("data-goto");S.viewing=false;show(g);if(g==="trains"){G.highlight(null);G.mode("trains");}else G.mode("search");});});
 addEventListener("keydown",function(e){if(e.key==="Escape"&&(S.view==="pov"||S.view==="vest")&&cur==="berth")setView("cut");});
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){paintBoard("from");});
+$("#skip").addEventListener("click",function(e){e.preventDefault();var h=$(SCREENS[cur]).querySelector("h1,h2");if(h){h.setAttribute("tabindex","-1");h.focus();}});
 show("search");
 function lift(){var v=$("#veil");v.classList.add("gone");setTimeout(function(){v.hidden=true;},1300);}
 if(G.ok){G.ready(lift);G.setDir(byCode(S.from),byCode(S.to));G.start(SEEDED["NDLS-BSB"][0].rake,meta(SEEDED["NDLS-BSB"][0]));setTimeout(lift,4000);}else lift();

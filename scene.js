@@ -755,6 +755,15 @@ window.BerthScene = function (X) {
     var p = IN.pos[n]; IN.fx = p.cx; IN.visW = small ? 6.4 : 9.5;
     pickLight.position.copy(IN.e.g.localToWorld(new V(p.x, p.y + .9, p.z))); pickLight.intensity = IN.view === "cut" ? 2 : 0;
     if (IN.view === "pov") { povFor(n); go("pov", 1.6); } };
+  api.snapPov = function (code, n, w, h) { if (!IN || IN.e !== find(code) || !IN.pos[n]) return null;
+    var cv0 = renderer.domElement, sv = { lp: VIEW.lp, lt: VIEW.lt, yaw: VIEW.yaw, pitch: VIEW.pitch, fov: VIEW.fov }, sview = IN.view, out = null;
+    try { povFor(n); var p = VIEW.lp.clone(), t = VIEW.lt.clone(); IN.e.g.localToWorld(p); IN.e.g.localToWorld(t); IN.view = "pov"; applyView();
+      var cv = renderer.domElement, pr = renderer.getPixelRatio(), cssW = cv.width / pr, cssH = cv.height / pr, vw = Math.min(w, cssW, cssH * w / h), vh = vw * h / w, cam = new THREE.PerspectiveCamera(50, w / h, .05, 3000);
+      cam.position.copy(p); cam.lookAt(t); cam.updateProjectionMatrix(); renderer.setViewport(0, 0, vw, vh); renderer.render(scene, cam);
+      var c = document.createElement("canvas"); c.width = w; c.height = h;
+      c.getContext("2d").drawImage(cv, 0, cv.height - vh * pr, vw * pr, vh * pr, 0, 0, w, h); out = c.toDataURL("image/jpeg", .85);
+    } catch (e) { out = null; }
+    VIEW.lp = sv.lp; VIEW.lt = sv.lt; VIEW.yaw = sv.yaw; VIEW.pitch = sv.pitch; VIEW.fov = sv.fov; IN.view = sview; applyView(); renderer.setViewport(0, 0, cv0.width / renderer.getPixelRatio(), cv0.height / renderer.getPixelRatio()); return out; };
   api.vestibule = function () { if (!IN) return; IN.view = "pov"; var az = IN.vz == null ? 0 : IN.vz; VIEW.lp = new V(L / 2 - CAP + .04, FLOOR + 1.6, 0); VIEW.lt = new V(L / 2, FLOOR + 1.3, 0); VIEW.yaw = 0; VIEW.pitch = 0; VIEW.fov = small ? 90 : 80; IN.sel = null; applyView(); go("pov", 2.4); };
   api.overview = function () { if (!IN) return; IN.fx = 0; IN.visW = L + 4; if (IN.view !== "cut") api.setView("cut"); };
 
